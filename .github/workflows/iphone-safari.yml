@@ -1,0 +1,26 @@
+name: Mobile Safari on the published portfolio
+on:
+  push:
+    branches: [codex/safari-qa-native-iphone]
+permissions:
+  contents: read
+jobs:
+  native-safari:
+    runs-on: macos-15-intel
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Open Contact and tap through History to CallGrid in MobileSafari
+        run: bash .qa/ios/run.sh
+      - name: Save the iPhone screenshots and XCTest result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-iphone-evidence
+          path: |
+            ${{ runner.temp }}/safari-native-evidence/simulator.png
+            ${{ runner.temp }}/safari-native-evidence/*.xcresult
+          retention-days: 1
+          if-no-files-found: ignore
