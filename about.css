@@ -25,7 +25,8 @@ body.about-page .site-header { min-height: 72px; padding: 16px 0; }
 .about-page .about-story p,
 .about-page p.about-story {
   margin: 0;
-  font: var(--text-body);
+  font-size: var(--type-16);
+  line-height: 1.5;
   text-wrap: pretty;
 }
 

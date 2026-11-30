@@ -46,8 +46,7 @@ body.contact-page header.site-header {
   max-width: 100%;
   overflow-wrap: anywhere;
   margin: 32px 0 0;
-  font: var(--text-h1);
-  letter-spacing: var(--tracking-h1);
+  font: 500 var(--type-28)/1.214286 var(--body-font);
   text-align: center;
   text-wrap: balance;
 }
@@ -66,7 +65,9 @@ body.contact-page header.site-header {
 
 .contact-links a {
   display: block;
-  font: var(--text-ui);
+  font-size: var(--type-20);
+  font-weight: 400;
+  line-height: 1.2;
   text-decoration: none;
 }
 
@@ -170,9 +171,9 @@ body.contact-page header.site-header {
   .contact-page .site-header nav { transform: none; }
   .contact-main { padding-block: 32px; }
   .contact-panel { min-height: max(392px, calc(52 * var(--goat-stitch))); }
-  .contact-title { margin-top: 24px; }
+  .contact-title { margin-top: 24px; font-size: var(--type-24); line-height: 1.333333; }
   .contact-links { margin-top: 32px; column-gap: clamp(12px, 4vw, 32px); }
-  .contact-links a { padding-block: 10px; }
+  .contact-links a { padding-block: 10px; font-size: var(--type-16); line-height: 1.5; }
   .contact-page .copyright { width: auto; }
   .contact-page .site-footer { flex-wrap: nowrap; }
   .contact-page .back-top { margin: 0; }

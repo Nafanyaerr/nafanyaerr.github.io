@@ -20,7 +20,7 @@
 .figma-work .project-crm .project-visual{margin-left:calc(100cqw * -1.312775 / 1152)}
 .figma-work .project .project-copy{width:100%;margin:var(--copy-gap) 0 0;padding:0 8px}
 .figma-work .project .project-copy h3{font:500 24px/29px var(--body-font)}
-.figma-work .project .project-copy p{margin:8px 0 0}
+.figma-work .project .project-copy p{font:400 var(--type-14,.875rem)/1.25rem var(--body-font);margin:8px 0 0}
 .figma-work .project-callgrid .project-image img,.figma-work .project-crm .project-image img{inset:0;width:100%;height:100%;object-fit:cover}
 .figma-work .project-reports .project-image img{width:100%;height:158.46%;top:0;left:0;object-fit:fill}
 .figma-work .project-city .project-image img{width:144.7%;height:247.21%;top:0;left:-22.35%;object-fit:fill}
