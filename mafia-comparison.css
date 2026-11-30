@@ -27,7 +27,7 @@
   padding: 2px 8px;
   background: #202024;
   color: #fff;
-  font: 400 var(--type-14, .875rem)/1.25rem var(--body-font);
+  font: var(--text-caption);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -192,6 +192,6 @@ html:has(.compare-dialog[open]) { overflow: hidden; }
   justify-content: space-between;
   gap: 16px;
   margin-top: 12px;
-  font: 400 .875rem/1.25rem var(--body-font);
+  font: var(--text-caption);
 }
 .compare-originals a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }

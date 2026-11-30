@@ -1,5 +1,6 @@
 body.contact-page {
   --page: #faf9f5;
+  --text-contact-title: 500 1.75rem/2.125rem var(--body-font);
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -46,7 +47,7 @@ body.contact-page header.site-header {
   max-width: 100%;
   overflow-wrap: anywhere;
   margin: 32px 0 0;
-  font: 500 var(--type-28)/1.214286 var(--body-font);
+  font: var(--text-contact-title);
   text-align: center;
   text-wrap: balance;
 }
@@ -65,9 +66,7 @@ body.contact-page header.site-header {
 
 .contact-links a {
   display: block;
-  font-size: var(--type-20);
-  font-weight: 400;
-  line-height: 1.2;
+  font: var(--text-body);
   text-decoration: none;
 }
 
@@ -76,24 +75,23 @@ body.contact-page header.site-header {
 .contact-links a span { position: relative; }
 
 .contact-links a span::after {
-  --underline-stitch: 4.32px;
-  --yellow-end: round(nearest, 16.6667%, var(--underline-stitch));
-  --orange-end: round(nearest, 33.3333%, var(--underline-stitch));
-  --pink-end: round(nearest, 50%, var(--underline-stitch));
-  --purple-end: round(nearest, 66.6667%, var(--underline-stitch));
-  --cyan-end: round(nearest, 83.3333%, var(--underline-stitch));
+  --yellow-end: round(nearest, 16.6667%, var(--link-stitch));
+  --orange-end: round(nearest, 33.3333%, var(--link-stitch));
+  --pink-end: round(nearest, 50%, var(--link-stitch));
+  --purple-end: round(nearest, 66.6667%, var(--link-stitch));
+  --cyan-end: round(nearest, 83.3333%, var(--link-stitch));
   content: '';
   position: absolute;
   top: calc(100% + 2px);
   left: 50%;
-  width: round(nearest, 100%, var(--underline-stitch));
-  height: var(--underline-stitch);
+  width: round(nearest, 100%, var(--link-stitch));
+  height: var(--link-stitch);
   transform: translateX(-50%);
   background: linear-gradient(90deg,
     #e8b92e var(--yellow-end), #eb6b2f 0 var(--orange-end),
     #d94658 0 var(--pink-end), #6a3b94 0 var(--purple-end),
     #48afc0 0 var(--cyan-end), #76a832 0);
-  mask: url('assets/case-cross.svg') 0 0 / var(--underline-stitch) var(--underline-stitch) repeat-x;
+  mask: url('assets/case-cross.svg') 0 0 / var(--link-stitch) var(--link-stitch) repeat-x;
   opacity: 0;
   pointer-events: none;
 }
@@ -167,13 +165,14 @@ body.contact-page header.site-header {
 }
 
 @media (max-width: 700px) {
+  body.contact-page { --text-contact-title: 500 1.5rem/2rem var(--body-font); }
   body.contact-page header.site-header { min-height: 68px; padding-top: 0; }
   .contact-page .site-header nav { transform: none; }
   .contact-main { padding-block: 32px; }
   .contact-panel { min-height: max(392px, calc(52 * var(--goat-stitch))); }
-  .contact-title { margin-top: 24px; font-size: var(--type-24); line-height: 1.333333; }
+  .contact-title { margin-top: 24px; }
   .contact-links { margin-top: 32px; column-gap: clamp(12px, 4vw, 32px); }
-  .contact-links a { padding-block: 10px; font-size: var(--type-16); line-height: 1.5; }
+  .contact-links a { padding-block: 10px; }
   .contact-page .copyright { width: auto; }
   .contact-page .site-footer { flex-wrap: nowrap; }
   .contact-page .back-top { margin: 0; }

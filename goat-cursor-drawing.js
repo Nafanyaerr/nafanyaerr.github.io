@@ -1,14 +1,15 @@
 import dance from './hero-goat-frames-v17.js';
+import { readStitchGrid } from './stitch-grid.mjs';
+import { alignPageOrnaments } from './align-page-ornaments.mjs';
 
 const goat = document.querySelector('.hero-goat');
 const hero = goat?.closest('.hero');
 const main = document.querySelector('main');
 const isAbout = document.body.classList.contains('about-page');
-const aboutOrnament = isAbout ? main?.querySelector('.about-ornament') : null;
 const stitchAnchor = main?.querySelector('[data-stitch-anchor]');
 
-if (main && (hero || isAbout || stitchAnchor)) {
-  const anchor = goat ?? stitchAnchor ?? main;
+if (main && (goat || stitchAnchor)) {
+  const anchor = goat ?? stitchAnchor;
   const footer = document.querySelector('.site-footer');
   const holdTime = 2000;
   const lifetime = 3000;
@@ -145,8 +146,13 @@ if (main && (hero || isAbout || stitchAnchor)) {
     const right = left + geometry.pitch;
     const bottom = top + geometry.pitch;
     if (top < geometry.drawingTop || bottom > geometry.drawingBottom) return true;
-    // Reject the whole stitch if any of it touches an excluded area.
-    return geometry.controls.some(rect => right > rect.left && left < rect.right && bottom > rect.top && top < rect.bottom);
+    // SVG and CSS bounds can differ by a layout subpixel at a shared edge.
+    // Allow stitches to meet that edge while still blocking overlapping cells.
+    const epsilon = 1 / 64;
+    return geometry.controls.some(rect =>
+      right > rect.left + epsilon && left < rect.right - epsilon &&
+      bottom > rect.top + epsilon && top < rect.bottom - epsilon
+    );
   }
 
   // Bresenham fills skipped grid cells during fast movement with a one-cell stroke.
@@ -177,16 +183,15 @@ if (main && (hero || isAbout || stitchAnchor)) {
   function measure() {
     layoutFrame = 0;
     resetPath();
-    const anchorBounds = anchor.getBoundingClientRect();
+    const grid = readStitchGrid(anchor);
+    const {pitch} = grid;
     const width = document.documentElement.clientWidth;
     const height = window.innerHeight;
-    const sizedOrnament = stitchAnchor ?? aboutOrnament;
-    const pitch = goat ? anchorBounds.width / 32
-      : sizedOrnament ? parseFloat(getComputedStyle(sizedOrnament).fontSize) : 8.25;
     if (!pitch || !width || !height) {
       geometry = null;
       return;
     }
+    alignPageOrnaments(grid);
     const mainBounds = main.getBoundingClientRect();
     const drawingTop = mainBounds.top;
     // The whitespace before the footer belongs to the drawing area too.
@@ -198,8 +203,8 @@ if (main && (hero || isAbout || stitchAnchor)) {
       return [{left: band ? 0 : rect.left, right: band ? width : rect.right, top: rect.top, bottom: rect.bottom}];
     });
     geometry = {
-      originX: anchorBounds.left + window.scrollX,
-      originY: anchorBounds.top + window.scrollY,
+      originX: grid.x + window.scrollX,
+      originY: grid.y + window.scrollY,
       scrollX: window.scrollX,
       scrollY: window.scrollY,
       pitch,

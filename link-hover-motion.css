@@ -1,4 +1,4 @@
-/* Finite pixel reveal on the unchanged native Figma SVG assets. */
+/* Finite pixel reveal on the link embroidery. */
 :is(.site-header nav a,.case-review-header a,.site-footer .footer-link):is(:hover:where([data-hover-input] *),:focus-visible) :is(.menu-bracket,.footer-link-spark){animation:menu-stitch-in 150ms steps(5,end) both,ui-stitch-glitch 112ms steps(1,end) 60ms both}
 .footer-link:is(:hover:where([data-hover-input] *),:focus-visible) .footer-link-underline{animation:footer-stitch-in 180ms steps(var(--stitch-count,24),end) both}
 .footer-link.linkedin{--stitch-count:15}

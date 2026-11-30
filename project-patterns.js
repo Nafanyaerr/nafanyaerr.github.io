@@ -1,6 +1,7 @@
 import { makeHoverField } from './figma-hover-layout.mjs';
 import { createStitchReveal } from './stitch-reveal.mjs';
 import goat from './hero-goat-frames-v17.js';
+import { readStitchGrid } from './stitch-grid.mjs';
 // Original layouts use 8.25px stitches. The paired homepage follows the
 // rendered goat cell size; responsive layouts repeat the native motifs.
 const CELL = 8.25;
@@ -46,13 +47,19 @@ function replacePattern(layer,svg) {
   document.dispatchEvent(new Event('project-pattern-layout'));
 }
 function draw(card) {
-  const CELL=goatStage?.getBoundingClientRect().width/32||8.25;
   const state=states.get(card);
   if(!state) return;
   const rect=card.getBoundingClientRect(), width=rect.width, height=rect.height;
+  const grid=goatStage && readStitchGrid(goatStage);
+  const CELL=grid?.pitch||8.25;
+  // Use the fabric intersection nearest the card as its local (0,0).
+  // Subtract this origin before clipping motifs against the screen and caption.
+  const gridLeft=grid ? grid.x+Math.round((rect.left-grid.x)/CELL)*CELL : rect.left;
+  const gridTop=grid ? grid.y+Math.round((rect.top-grid.y)/CELL)*CELL : rect.top;
+  const shiftX=gridLeft-rect.left,shiftY=gridTop-rect.top;
   const localBox=target=>{
     const box=(typeof target==='string'?card.querySelector(target):target).getBoundingClientRect();
-    return {left:(box.left-rect.left)/CELL,top:(box.top-rect.top)/CELL,right:(box.right-rect.left)/CELL,bottom:(box.bottom-rect.top)/CELL};
+    return {left:(box.left-gridLeft)/CELL,top:(box.top-gridTop)/CELL,right:(box.right-gridLeft)/CELL,bottom:(box.bottom-gridTop)/CELL};
   };
   const visual=localBox('.project-visual'),copy=localBox('.project-copy');
   const phones=[...card.querySelectorAll('.phone-window, .mobile-screen-pair img')];
@@ -72,7 +79,7 @@ function draw(card) {
     }));
   }
   const drawable=hover.matches||card.matches(':focus-visible');
-  const signature=[CELL,width,height,rect.left,document.documentElement.clientWidth,drawable,...Object.values(visual),...Object.values(copy),...mediaBoxes.flatMap(box=>Object.values(box))].join('/');
+  const signature=[CELL,width,height,gridLeft,shiftX,shiftY,document.documentElement.clientWidth,drawable,...Object.values(visual),...Object.values(copy),...mediaBoxes.flatMap(box=>Object.values(box))].join('/');
   if(signature===state.signature) return;
   state.signature=signature;
   // Cancel the previous clock before replacing any SVG nodes on resize.
@@ -83,12 +90,12 @@ function draw(card) {
     return;
   }
   const motif=motifs[state.name];
-  const leftRoom=Math.max(0,Math.floor(rect.left/CELL)-2);
-  const rightRoom=Math.max(0,Math.floor((document.documentElement.clientWidth-rect.right)/CELL)-2);
+  const leftRoom=Math.max(0,Math.floor(gridLeft/CELL)-2);
+  const rightRoom=Math.max(0,Math.floor((document.documentElement.clientWidth-gridLeft-width)/CELL)-2);
   // Keep the complete native ornament, including over neighbouring captions.
   const pixels=makeHoverField(motif,{width:width/CELL,leftRoom,rightRoom,visual,copy,mediaBoxes})
-    .map(([x,y])=>({x:x*CELL,y:y*CELL}));
-  state.focusOrigin={x:(visual.left+visual.right)*CELL/2,y:(visual.top+visual.bottom)*CELL/2};
+    .map(([x,y])=>({x:shiftX+x*CELL,y:shiftY+y*CELL}));
+  state.focusOrigin={x:shiftX+(visual.left+visual.right)*CELL/2,y:shiftY+(visual.top+visual.bottom)*CELL/2};
   const svg=element('svg',{width,height,viewBox:`0 0 ${width} ${height}`,fill:motif.colour,overflow:'visible','aria-hidden':'true'});
   const defs=element('defs'),symbol=element('symbol',{id:`card-cross-${state.name}`,viewBox:'0 0 1 1'});
   symbol.append(element('path',{d:goat.glyph}));defs.append(symbol);svg.append(defs);
@@ -103,6 +110,7 @@ function draw(card) {
   return true;
 }
 const observer=new ResizeObserver(entries=>entries.forEach(entry=>draw(entry.target)));
+document.addEventListener('project-frames-layout',()=>cards.forEach(draw));
 const hover=matchMedia('(hover:hover) and (pointer:fine)');
 const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
 let loading;

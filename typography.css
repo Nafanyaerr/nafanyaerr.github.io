@@ -1,168 +1,150 @@
-/* Shared type scale. Rem units respect the reader's preferred font size. */
+/* Shared reading and interface styles, in the reader's preferred rem size. */
 :root {
-  --ink:#25272a;
-  --caption-color:#596c6c;
-  --body-font:Inter,Arial,sans-serif;
-  --display-font:Tektur,monospace;
-  --type-14:.875rem;
-  --type-16:1rem;
-  --type-18:1.125rem;
-  --type-20:1.25rem;
-  --type-24:1.5rem;
-  --type-28:1.75rem;
-  --type-32:2rem;
-  --type-48:3rem;
-  --type-body:var(--type-16);
-  --type-body-leading:1.5;
-  --type-card:var(--type-24);
-  --type-section:var(--type-28);
-  --type-section-leading:1.285714;
-  --type-feature:clamp(1.5rem, calc(.75rem + 4.5vw), var(--type-48));
-  --type-feature-leading:1.166667;
-  --type-display:clamp(2rem, calc(1.5rem + 2vw), var(--type-48));
-  --type-display-leading:1.166667;
-  --type-metric:var(--type-48);
+  --ink: #25272a;
+  --caption-color: #596c6c;
+  --body-font: Inter, Arial, sans-serif;
+  --display-font: Tektur, monospace;
+  --h1-size: 3rem;
+  --h1-leading: 3.5rem;
+  --h2-size: 1.75rem;
+  --h2-leading: 2.25rem;
+  --tracking-h1: -.035em;
+  --tracking-h2: -.025em;
+  --ui-size: 1rem;
+  --ui-leading: 1.5rem;
+  --reading-size: 1.125rem;
+  --reading-leading: 1.75rem;
+  --text-h1: 500 var(--h1-size)/var(--h1-leading) var(--display-font);
+  --text-h2: 400 var(--h2-size)/var(--h2-leading) var(--display-font);
+  --text-h3: 700 1.25rem/1.75rem var(--body-font);
+  --text-body: 400 var(--reading-size)/var(--reading-leading) var(--body-font);
+  --text-lead: 500 var(--reading-size)/var(--reading-leading) var(--body-font);
+  --text-ui: 400 var(--ui-size)/var(--ui-leading) var(--body-font);
+  --text-caption: 400 .875rem/1.25rem var(--body-font);
 }
-body { color:var(--ink); font-size:var(--type-body); font-weight:400; line-height:var(--type-body-leading); }
-body :is(h1,h2,h3,p,li,dt,dd,figcaption) { overflow-wrap:break-word; }
 
-/* Navigation and supporting information share the same readable size. */
+@media (max-width: 760px) {
+  :root {
+    --h1-size: 2rem;
+    --h1-leading: 2.5rem;
+    --h2-size: 1.5rem;
+    --h2-leading: 2rem;
+  }
+}
+
+/* The two Work layouts use an introductory sentence and large section titles. */
+body:is(.home-frame501, .work-grid-view) {
+  --text-h1: 400 1.75rem/2.5rem var(--display-font);
+  --text-h2: 500 clamp(1.5rem, calc(.75rem + 4.5vw), 3rem)/1.166667 var(--display-font);
+  --tracking-h1: normal;
+  --tracking-h2: normal;
+}
+@media (max-width: 1100px) {
+  body:is(.home-frame501, .work-grid-view) {
+    --text-h1: 400 1.5rem/2.25rem var(--display-font);
+  }
+}
+
+body {
+  color: var(--ink);
+  font: var(--text-body);
+}
+body :is(h1,h2,h3,p,li,dt,dd,figcaption) { overflow-wrap: break-word; }
+
+body .hero .hero-content h1,
+.home-frame501 .hero .hero-content h1,
+.case-review .case-intro h1 {
+  font: var(--text-h1);
+  letter-spacing: var(--tracking-h1);
+  overflow-wrap: anywhere;
+}
+body:not(.case-page) main h2,
+main.case-story.case-review h2 {
+  font: var(--text-h2);
+  letter-spacing: var(--tracking-h2);
+}
+body .project .project-copy h3,
+.home-frame501 .figma-work .project .project-copy h3,
+.case-page main.case-story.case-review h3,
+.review-nav-title {
+  color: var(--ink);
+  font: var(--text-h3);
+  letter-spacing: normal;
+}
+body .project .project-copy h3,
+.case-page main.case-review :is(h1,h2,h3) { text-wrap: balance; }
+
+body .project .project-copy p,
+.home-frame501 .figma-work .project .project-copy p,
+.about-copy,
+.case-review :is(.story-section-copy,.review-overview-copy,.source-prose,.case-prose,.story-summary,p.result-lead),
+.case-review :is(.review-fact,.story-facts) :is(p,li,.source-prose):not(.story-label),
+.case-review :is(.result-details dd,.result-context,.result-note),
+.case-story .story-list > li,
+.report-brief p,.report-issues p {
+  color: var(--ink);
+  font: var(--text-body);
+}
+body .project .project-copy p {
+  max-inline-size: none;
+  text-wrap: pretty;
+}
+.about-copy { max-width: 60ch; }
+.case-review .story-lead,
+.case-review .review-opening-copy > .story-lead + p {
+  color: var(--ink);
+  font: var(--text-lead);
+}
+.case-review :is(.source-prose,.case-prose,.story-section-copy,.story-summary) {
+  --review-read: 64ch;
+}
+
+/* Keep the navigation's active, hover and focus weights. */
 body .site-header nav a,
 .case-review-header,
-.case-review-header :is(a.case-review-back,.case-review-links a),
+.case-review-header :is(a.case-review-back,.case-review-links a,.case-section-toggle),
 .secondary-action.secondary-action,
 body .site-footer :is(.footer-link,.copyright),
 .case-review :is(.case-eyebrow,.story-label,.review-fact-label),
 .case-source .source-note,
-.case-story .story-facts .story-label {
-  font-size:var(--type-16);
-  line-height:1.5;
+.case-story .story-facts .story-label,
+.case-review .case-workflow,
+.result-details dt,.result-metrics dt {
+  font-family: var(--body-font);
+  font-size: var(--ui-size);
+  line-height: var(--ui-leading);
 }
-.case-page {
-  --ink:#000;
-  --case-menu-size:var(--type-16);
-  --caption-color:#596c6c;
-}
-.case-review {
-  --type-body:clamp(var(--type-18), calc(.875rem + .4vw), var(--type-20));
-  --type-body-leading:1.6;
-}
-.review-nav-caption { letter-spacing:.04em; }
-.review-nav-title,.review-nav-arrow { font-size:var(--type-20); line-height:1.4; }
-.case-lightbox-caption { max-height:30dvh; }
-
-/* Main page headings and project cards. */
-body .hero .hero-content h1,
-.home-frame501 .hero .hero-content h1 {
-  font-size:var(--type-28);
-  line-height:1.428571;
-}
-body:not(.case-page) main h2,
-.home-frame501 h2 {
-  font-size:var(--type-feature);
-  line-height:var(--type-feature-leading);
-}
-body .project .project-copy h3,
-.home-frame501 .figma-work .project .project-copy h3 {
-  color:#000;
-  font-size:var(--type-card);
-  line-height:1.333333;
-  text-wrap:balance;
-}
-.project .project-copy {
-  container-type:inline-size;
-}
-body .project .project-copy p,
-.home-frame501 .figma-work .project .project-copy p {
-  font-size:var(--type-18);
-  font-size:clamp(var(--type-16),calc(.75rem + 1.25cqi),var(--type-18));
-  line-height:1.55;
-  max-inline-size:none;
-  text-wrap:pretty;
-  color:#000;
-}
-.about-copy { font-size:var(--type-body); font-weight:400; line-height:var(--type-body-leading); max-width:60ch; }
-
-/* One hierarchy for every case: display title, numbered chapters, subheadings. */
-.case-review .case-intro h1 {
-  font-size:var(--type-display);
-  line-height:var(--type-display-leading);
-  overflow-wrap:anywhere;
-}
-main.case-story.case-review h2 {
-  font-size:var(--type-section);
-  line-height:var(--type-section-leading);
-}
-.case-page main.case-review :is(h1,h2,h3) { text-wrap:balance; }
-.case-page main.case-story.case-review h3 {
-  color:#000;
-  font-size:var(--type-20);
-  line-height:1.4;
-}
-.case-review .story-lead,
-.case-review .review-opening-copy>.story-lead+p {
-  color:var(--ink);
-  font-size:var(--type-body);
-  font-weight:500;
-  line-height:var(--type-body-leading);
-}
-.case-review :is(.story-section-copy,.review-overview-copy,.source-prose,.case-prose,.story-summary,p.result-lead),
-.case-review :is(.review-fact,.story-facts) :is(p,li,.source-prose):not(.story-label),
-.case-review :is(.result-details dd,.result-context,.result-note),
-.case-story .story-list>li,
-.report-brief p,.report-issues p {
-  font-size:var(--type-body);
-  line-height:var(--type-body-leading);
-}
-.case-review :is(.source-prose,.case-prose,.story-section-copy,.story-summary) {
-  --review-read:64ch;
-}
-.result-details dt,.result-metrics dt { font-size:var(--type-16); line-height:1.5; }
+.case-page { --case-menu-size: var(--ui-size); }
 .result-value,.case-review .review-fact .review-stat {
-  font-size:var(--type-metric);
-  line-height:1.166667;
+  font: var(--text-h1);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-h1);
 }
-.report-narrative .story-section-number { font-family:inherit; font-size:inherit; font-weight:inherit; line-height:inherit; }
+.report-narrative .story-section-number { font: inherit; }
 
-/* A flowing caption stays legible when text is enlarged; it cannot cover screens. */
 .report-panorama figcaption {
-  position:static;
-  width:auto;
-  max-width:64ch;
-  margin:16px 0 0;
+  position: static;
+  width: auto;
+  max-width: 64ch;
+  margin: 16px 0 0;
 }
-.report-panorama figcaption strong {
-  margin-bottom:8px;
-  font-size:var(--type-24);
-  line-height:1.333333;
-}
-
-/* Media and project navigation captions share one size. */
-.case-page main.case-review figcaption,
-.case-lightbox-caption,
-.review-nav-caption {
-  font-size:var(--type-14);
-  font-weight:400;
-  line-height:1.25rem;
-}
+.report-panorama figcaption strong { margin-bottom: 8px; font: var(--text-h3); }
 
 figcaption,
 .case-page main.case-review figcaption,
 .case-lightbox-caption,
-.case-review :is(.case-eyebrow,.story-label,.review-fact-label,.case-index,.case-small-label,.case-meta dt),
+.review-nav-caption {
+  font: var(--text-caption);
+  color: var(--caption-color);
+}
+.review-nav-caption { letter-spacing: .04em; }
+.case-lightbox-caption { max-height: 30dvh; }
+.case-review :is(.case-eyebrow,.case-index,.case-small-label,.case-meta dt),
 .case-source :is(.source-caption,.source-note),
 .case-editorial .case-role-note,
-.result-details dd,.result-context,.story-results .result-note,
-.result-metrics dt,
-.review-nav-caption,
-.history-page .history-table th,
-body .site-footer .copyright {
-  color:var(--caption-color);
-}
-
-.case-page main.case-review :is(p, li, dt, dd):not(.case-eyebrow) {
-  color:var(--ink);
-}
+.history-page .history-table th { color: var(--caption-color); }
+body .site-footer .copyright { color: var(--ink); }
+.case-page main.case-review :is(p,li,dt,dd):not(.case-eyebrow) { color: var(--ink); }
 
 /* Text containers may grow. This also supports browser text-size preferences. */
 body:not(.case-page) .site-header {
@@ -195,22 +177,7 @@ body .site-footer .footer-link { width:auto; max-width:100%; overflow-wrap:anywh
 body .copyright { flex-wrap:wrap; }
 .history-page .history-table td { overflow-wrap:anywhere; }
 
-@media(max-width:1100px) {
-  :root {
-    --type-card:var(--type-20);
-    --type-metric:var(--type-32);
-  }
-  body .hero .hero-content h1,
-  .home-frame501 .hero .hero-content h1 { font-size:var(--type-24); line-height:1.5; }
-  body .project .project-copy h3,
-  .home-frame501 .figma-work .project .project-copy h3 { line-height:1.4; }
-  .result-value,.case-review .review-fact .review-stat { line-height:1.25; }
-}
 @media(max-width:760px) {
-  :root {
-    --type-section:var(--type-24);
-    --type-section-leading:1.333333;
-  }
   body .site-footer { display:flex; flex-wrap:wrap; gap:24px; }
   body .site-footer .copyright { width:100%; }
   body .site-footer .back-top { margin-left:auto; }

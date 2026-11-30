@@ -14,8 +14,7 @@ export function makeHoverField(motif,{width,leftRoom,rightRoom,visual,copy,media
   }
   const fieldWidth=motif.spreadX?Math.round(targetWidth):(columns-1)*motif.repeatX+motif.cols;
   const stepX=motif.spreadX?(fieldWidth-motif.cols)/(columns-1):motif.repeatX;
-  const centeredX=(visual.left+visual.right-fieldWidth)/2;
-  const originX=motif.pairedDiamonds?centeredX:Math.round(centeredX);
+  const originX=Math.round((visual.left+visual.right-fieldWidth)/2);
   const originY=Math.round(visual.top-motif.top);
   const rows=Math.ceil((visual.bottom-originY)/motif.repeatY);
   const fieldLeft=motif.pairedDiamonds?visual.left-sideRoom:-leftRoom;
@@ -61,7 +60,7 @@ function makeSourceBorder(motif,{width,leftRoom,rightRoom,visual,copy}) {
     // or individual stitches. The lower cap remains the original SVG piece.
     const bands=Math.max(1,Math.round((visual.bottom-visual.top+10-24)/6));
     const height=24+bands*6;
-    const oy=visual.bottom-height;
+    const oy=Math.floor(visual.bottom)-height;
     for(let col=1;col<columns-1;col++) {
       add(motif.parts.imgGroup,ox+col*9,oy);
       add(motif.parts.imgGroup1,ox+col*9+1,oy+6);
@@ -95,7 +94,7 @@ function makeSourceBorder(motif,{width,leftRoom,rightRoom,visual,copy}) {
       offsets.push(offsets[col-1]+step);
     }
     const fieldWidth=offsets.at(-1)+medallionWidth;
-    const ox=(visual.left+visual.right-fieldWidth)/2,oy=visual.top-motif.top;
+    const ox=Math.round((visual.left+visual.right-fieldWidth)/2),oy=Math.round(visual.top-motif.top);
     const rows=Math.ceil((visual.bottom-oy)/motif.repeatY);
     for(let row=0;row<rows;row++) {
       const stagger=row>=2&&row===rows-1?Math.round(motif.bottomRowOffset):0;

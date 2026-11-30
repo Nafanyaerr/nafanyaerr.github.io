@@ -1,4 +1,5 @@
-/* States from Figma 389:2283; exact exported bracket assets. */
+/* Small embroidery used for link states in the menu, footer and Contact page. */
+:root { --link-stitch:4.32px; }
 :is(.site-header,.case-review-header) {
   position:sticky;
   top:0;
@@ -26,9 +27,9 @@ html:has(.site-header) {
 .nav-label{position:relative;display:inline-block}
 .nav-decoration{position:absolute;inset:0;opacity:0;pointer-events:none}
 :is(.site-header nav,.case-review-header) a:is(:hover:where([data-hover-input] *),:focus-visible) .nav-decoration{opacity:1}
-.nav-decoration .menu-bracket{position:absolute;display:block;max-width:none;top:0}
+.nav-decoration .menu-bracket{position:absolute;display:block;max-width:none;top:0;width:calc(2 * var(--link-stitch));height:calc(5 * var(--link-stitch))}
 .nav-decoration .menu-bracket-left{right:calc(100% + 8px)}
-.nav-decoration .menu-bracket-right{left:calc(100% + 8px);top:.2px}
+.nav-decoration .menu-bracket-right{left:calc(100% + 8px)}
 @media(max-width:700px){
  .site-header nav{width:auto;max-width:100%;gap:0}
  .site-header nav a{padding-inline:8px;font-size:16px}

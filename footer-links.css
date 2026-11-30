@@ -1,5 +1,4 @@
-/* Footer link states from Figma 390:2250. Keep the exported stitch geometry;
-   only wrapper positions are snapped to the site's 2px spacing grid. */
+/* Footer link motifs from Figma 390:2250. */
 .site-footer .footer-link {
   position:relative;
   display:inline-block;
@@ -25,9 +24,18 @@
   opacity:1;
 }
 .footer-link-decoration :is(img,svg) { position:absolute; display:block; max-width:none; }
-.footer-link-underline { left:0; top:24px; }
-.footer-link.email .footer-link-spark { left:75.764679px; top:-16.138454px; }
-.footer-link.linkedin .footer-link-spark { left:49.714844px; top:-12.996094px; }
+.footer-link-underline { left:0; top:24px; height:var(--link-stitch); width:auto; }
+.footer-link-spark { width:auto; }
+.footer-link.email .footer-link-spark {
+  left:calc(18 * var(--link-stitch));
+  top:calc(24px - 9 * var(--link-stitch));
+  height:calc(4 * var(--link-stitch));
+}
+.footer-link.linkedin .footer-link-spark {
+  left:calc(12 * var(--link-stitch));
+  top:calc(24px - 9 * var(--link-stitch));
+  height:calc(3 * var(--link-stitch));
+}
 
 /* One reserved box, one visible pose; the native idle remains the fallback. */
 .site-footer .back-top {
