@@ -164,7 +164,7 @@
   .result-metrics { grid-template-columns: minmax(0, 1fr); }
 
   .result-metrics > div {
-    grid-template-columns: max(6.25rem, calc(2.5 * var(--type-metric))) minmax(0, 1fr);
+    grid-template-columns: max(6.25rem, calc(2.5 * var(--h1-size))) minmax(0, 1fr);
     grid-template-areas: "value label" "value context";
     column-gap: 20px;
   }

@@ -14,6 +14,6 @@ html.case-image-open,html.case-image-open body{overflow:hidden}
 .case-lightbox-zoom[aria-pressed="true"]{cursor:zoom-out}
 .case-lightbox-image{display:block;width:auto;height:auto;max-width:100cqw;max-height:100cqh;border-radius:0}
 .case-lightbox-zoom[aria-pressed="true"] .case-lightbox-image{max-width:none;max-height:none}
-.case-lightbox-caption{margin:0;text-align:center;font:400 14px/20px var(--body-font,sans-serif);color:var(--caption-color);max-height:80px;overflow:auto}
+.case-lightbox-caption{margin:0;text-align:center;font:var(--text-caption);color:var(--caption-color);max-height:80px;overflow:auto}
 @media(max-width:600px){.case-lightbox{--lightbox-padding:16px;padding:16px;gap:12px}.case-lightbox-close{min-height:44px;padding:10px 12px}}
 @supports(padding:env(safe-area-inset-top)){.case-lightbox{padding-top:max(var(--lightbox-padding),env(safe-area-inset-top));padding-right:max(var(--lightbox-padding),env(safe-area-inset-right));padding-bottom:max(var(--lightbox-padding),env(safe-area-inset-bottom));padding-left:max(var(--lightbox-padding),env(safe-area-inset-left))}}
