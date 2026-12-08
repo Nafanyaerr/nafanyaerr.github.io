@@ -1,0 +1,22 @@
+name: Safari iPhone native first tap
+on:
+  push:
+    branches: [codex/qa-safari-official-rotation-dec08]
+permissions:
+  contents: read
+jobs:
+  official:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Use Apple's SafariDriver with the iPhone Simulator
+        run: bash run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-native-first-tap
+          path: evidence
+          retention-days: 3
