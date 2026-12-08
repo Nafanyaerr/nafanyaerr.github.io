@@ -13,6 +13,7 @@ temp = Path(os.environ["RUNNER_TEMP"])
 url = "https://afonina.uk/about.html#about-making"
 udid = os.environ["UDID"]
 simuse = os.environ["SIMUSE"]
+rotation_backend = "sim-use"
 events = []
 def note(what, **details):
     item = {"event": what, "utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -22,19 +23,40 @@ def note(what, **details):
     print(json.dumps(item), flush=True)
 
 def command(line, verbose=True):
-    import shlex
+    global rotation_backend
     if line.startswith("rotate "):
         direction=line.split()[1]
-        args=["ios", "rotate", "landscape-left" if direction=="left" else "portrait"]
-    else:
-        args=shlex.split(line)
-    start = time.monotonic()
-    payload=subprocess.check_output([simuse,*args,"--device",udid,"--json"], text=True,timeout=40)
-    response=json.loads(payload)
+        if rotation_backend=="sim-use":
+            begin=time.monotonic()
+            log_file=out/("rotation-"+direction+".json")
+            try:
+                # The helper can start a persistent broker. Let the child write
+                # to a file so the broker cannot keep subprocess stdout open.
+                with log_file.open("w") as log:
+                    subprocess.run([simuse,"ios","rotate","landscape-left" if direction=="left" else "portrait",
+                                    "--device",udid,"--timeout","1","--json"],stdout=log,check=True,timeout=15)
+                payload=log_file.read_text()
+                if verbose: note("Native orientation",direction=direction,duration=time.monotonic()-begin,result=payload)
+                return payload
+            except (subprocess.SubprocessError, OSError) as err:
+                if direction!="left" or measured:raise
+                note("Calibrating with Simulator.app shortcut instead",error=str(err))
+                rotation_backend="shortcut"
+                # A timed-out orientation command could have sent its event.
+                # Determine the current view before applying another toggle.
+                if calibrated_orientation():
+                    return
+        subprocess.run([temp/"rotate-shortcut",direction],check=True,timeout=5)
+        return
+    start=time.monotonic()
+    proc.stdin.write(line+"\n");proc.stdin.flush()
+    response=json.loads(proc.stdout.readline())
     if verbose: note("HID receipt", command=line, duration_s=time.monotonic()-start, receipt=response)
     if response.get("didError"): raise RuntimeError(response)
     return response
-note("Ready iPhone 16 Pro on iOS 18.6")
+proc=subprocess.Popen([os.environ["AXE"],"serve","--udid",udid],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
+note("Ready iPhone 16 Pro on iOS 18.6",ready=json.loads(proc.stdout.readline()))
+measured=False
 
 # Use the photo as a reference at three scales: the collage thumbnail shows few
 # of the original high-frequency features, while the lightbox is almost full height.
@@ -68,8 +90,16 @@ def locate(file):
     return {"hits":hits,"x":x,"y":y,"width":w,"height":h,"screenWidth":frame.shape[1],"screenHeight":frame.shape[0]}
 def shot(filename):
     f=out/(filename+".png")
-    command('screenshot --output "'+str(f)+'"',verbose=False)
+    # Use the verified screenshot backend which binding normalises orientation.
+    try:
+        command('screenshot --output "'+str(f)+'"',verbose=False)
+    except RuntimeError:
+        subprocess.run(["xcrun","simctl","io",udid,"screenshot",str(f)],check=True,timeout=30)
     return f
+def calibrated_orientation():
+    f=shot("orientation-state")
+    img=cv2.imread(str(f))
+    return img.shape[1]>img.shape[0]
 def read(file):
     return json.loads(subprocess.check_output([str(temp/"readshot"),str(file)],text=True))
 def touch(photo):
@@ -107,6 +137,10 @@ try:
     preview_and_close("01a-calibration-setup",portrait)
     command("rotate left")
     time.sleep(1)
+    if not calibrated_orientation():
+        rotation_backend="shortcut"
+        command("rotate left")
+        time.sleep(.6)
     landscape_file, target=wait_photo("02-landscape-calibration",True)
     assert "close" not in " ".join(read(landscape_file)["labels"]).lower()
     command("rotate right")
@@ -114,10 +148,16 @@ try:
     open_page()
     before, portrait=wait_photo("03-portrait-before-rotation")
     preview_and_close("03a-measurement-setup",portrait)
+    video=subprocess.Popen(["xcrun","simctl","io",udid,"recordVideo","--codec=h264",str(out/"single-tap.mov")],
+                           stdout=subprocess.DEVNULL,stderr=open(out/"capture.log","w"))
+    time.sleep(1.0)
     opening=note("Rotate for measured trial")
+    measured=True
     start=time.monotonic()
     command("rotate left",verbose=False)
     rotate_done=time.monotonic()
+    if rotation_backend=="shortcut":
+        time.sleep(.48)
     tap_start=time.monotonic()
     response=touch(target)
     tap_done=time.monotonic()
@@ -135,4 +175,10 @@ try:
         time.sleep(.4)
     else: raise AssertionError("Lightbox was not confirmed after one native landscape tap")
 finally:
+    import signal
+    if "video" in globals() and video.poll() is None:
+        video.send_signal(signal.SIGINT)
+        try:video.wait(timeout=8)
+        except subprocess.TimeoutExpired:video.terminate()
+    proc.stdin.close()
     print("Saved trial receipts to",out,flush=True)

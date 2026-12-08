@@ -10,12 +10,24 @@ mkdir -p "$OUT" "$RUNNER_TEMP/axebin"
   echo '7669a9329b6f68aee4d2ff03d492c184446123733ae7009e3e246e6aa462022d  sim-use.tar.gz' | shasum -a 256 -c -
   tar -xzf sim-use.tar.gz
   codesign --verify ./sim-use
+  mkdir -p axe
+  cd axe
+  curl -fsSL --retry 3 https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-homebrew-v2.2.0.tar.gz -o axe.tar.gz
+  echo '66a8696752fe14266a111a231510ac233ce113ba39585aecf945b1e93ee899c1  axe.tar.gz' | shasum -a 256 -c -
+  tar -xzf axe.tar.gz
+  file="$(find . -type f -name axe -print -quit)"
+  cd "$(dirname "$file")"
+  codesign --force --sign - --timestamp=none Frameworks/FBControlCore.framework
+  codesign --force --sign - --timestamp=none Frameworks/FBSimulatorControl.framework
+  codesign --force --sign - --timestamp=none axe
+  echo "$PWD/axe" > "$RUNNER_TEMP/axepath"
 ) &
 tools_pid=$!
 (
   python3 -m venv "$RUNNER_TEMP/vision-venv"
   "$RUNNER_TEMP/vision-venv/bin/pip" -q install 'opencv-python-headless==4.11.0.86'
   swiftc "$HERE/ReadLabels.swift" -o "$RUNNER_TEMP/readshot"
+  swiftc "$HERE/RotateSimulator.swift" -o "$RUNNER_TEMP/rotate-shortcut"
   curl -fsSL --retry 3 https://afonina.uk/assets/about/578-11133.webp -o "$RUNNER_TEMP/yarn.webp"
 ) &
 vision_pid=$!
@@ -40,6 +52,7 @@ xcrun simctl openurl "$UDID" 'https://afonina.uk/about.html#about-making'
 wait "$tools_pid"
 wait "$vision_pid"
 export SIMUSE="$RUNNER_TEMP/axebin/sim-use"
+export AXE="$(cat "$RUNNER_TEMP/axepath")"
 "$SIMUSE" --version
 cd "$HERE"
 "$RUNNER_TEMP/vision-venv/bin/python" -u test.py
