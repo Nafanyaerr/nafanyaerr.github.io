@@ -18,7 +18,7 @@ jobs:
       - name: Boot iPhone and start Appium
         run: |
           mkdir -p evidence
-          python3 select.py > device.txt
+          python3 choose_iphone.py > device.txt
           UDID=$(cat device.txt)
           xcrun simctl bootstatus "$UDID" -b > evidence/boot.log 2>&1 &
           BOOT=$!
