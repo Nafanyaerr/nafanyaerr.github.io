@@ -36,7 +36,7 @@ s=json.load(open(sys.argv[2]))
 text=' '.join(s['labels']).lower()
 print(kind,'cyan',s['cyan'],'OCR:',text[:550],flush=True)
 if kind=='home':
-    ok=('selected work' in text or 'business phone platform' in text) and 'about' in text 
+    ok=('selected work' in text or 'business phone platform' in text) and 'about' in text
 else:
     ok=s['cyan']>2000 and 'about' in text and ('history' in text or 'contact' in text)
 sys.exit(0 if ok else 1)

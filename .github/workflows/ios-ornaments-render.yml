@@ -1,7 +1,7 @@
 name: Native iPhone Safari render check
 on:
   push:
-    branches: [codex/safari-qa-ornaments-dec08]
+    branches: [codex/safari-qa-render-dec08]
     paths:
       - '.qa/native-render/**'
       - '.github/workflows/ios-ornaments-render.yml'
