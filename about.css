@@ -28,9 +28,12 @@ body.about-page .site-header { min-height: 72px; padding: 16px 0; }
 }
 
 .about-collage--making {
-  --ornament-overhang: 64px;
-  width: calc(75% + .75 * var(--about-gap));
-  aspect-ratio: 444 / 516;
+  /* Keep the portrait, dinosaur feet and fossil edge on the same stitch grid.
+     On narrow columns the left edge of the crochet photo takes up the slack. */
+  font-size: var(--goat-stitch);
+  --fossil-top: 35em;
+  width: min(100%, 54em);
+  height: calc(var(--fossil-top) + 20em);
   margin-top: 72px;
 }
 
@@ -42,7 +45,8 @@ body.about-page .site-header { min-height: 72px; padding: 16px 0; }
 
 .about-collage > * {
   position: absolute;
-  left: var(--x);
+  left: var(--x, auto);
+  right: var(--end, auto);
   top: var(--y);
   width: var(--w);
   height: var(--h);
@@ -53,24 +57,16 @@ body.about-page .site-header { min-height: 72px; padding: 16px 0; }
   pointer-events: none;
 }
 
-.about-ornament--cyan {
-  --ornament-width: calc(var(--stitch-columns) * 1em);
-  --ornament-height: calc(var(--stitch-rows) * 1em);
-  left: clamp(0px, var(--x), calc(100% + var(--ornament-overhang) - var(--ornament-width)));
-  width: var(--ornament-width);
-  height: var(--ornament-height);
-}
-
-.about-ornament--above-fossil {
-  top: calc(var(--y) - var(--ornament-height));
-}
-
 .about-ornament--green {
   top: auto;
   bottom: 0;
   width: 11em;
   height: 30em;
 }
+
+/* The green strip snaps to the brush grid. Its two photographic seams follow. */
+.about-photo--print { width: calc(var(--w) + var(--seam-x, 0px)); }
+.about-photo--print, .about-photo--bonnet { height: calc(var(--h) + var(--seam-y, 0px)); }
 
 .about-ornament img {
   display: block;
@@ -163,11 +159,7 @@ body.about-page .site-header { min-height: 72px; padding: 16px 0; }
   body.about-page { --about-gap: 24px; }
   .about-page main { padding-top: 64px; }
   .about-page .site-footer { margin-top: 100px; }
-  .about-collage--making {
-    --ornament-overhang: 0px;
-    width: min(100%, 444px);
-    margin-top: 48px;
-  }
+  .about-collage--making { margin-top: 48px; }
   .about-collage--portrait { width: min(100%, 412px); }
   .about-gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 80px; }
 }

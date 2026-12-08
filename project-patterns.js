@@ -46,6 +46,37 @@ function replacePattern(layer,svg) {
   layer.replaceChildren(...(svg ? [svg] : []));
   document.dispatchEvent(new Event('project-pattern-layout'));
 }
+// Protect this card's crops throughout their hover/focus zoom. Its ornament
+// can extend across the frames and screenshots of adjacent cards.
+function measureScreens(card) {
+  const bounds=[];
+  for(const image of card.querySelectorAll('.project-image')) {
+    const box=image.getBoundingClientRect(),style=getComputedStyle(image);
+    const scale=style.transform==='none'?1:new DOMMatrixReadOnly(style.transform).a;
+    const zoom=Number(style.getPropertyValue('--cover-zoom'))||1;
+    const cx=(box.left+box.right)/2,cy=(box.top+box.bottom)/2;
+    const edge=(value,center,choose)=>{
+      const offset=(value-center)/scale;
+      return center+choose(offset,offset*zoom);
+    };
+    // In the alternative grid the pair zooms together. Leave its gutter open.
+    const screens=image.matches('.mobile-screen-pair')?image.querySelectorAll('img'):[image];
+    for(const screen of screens) {
+      const r=screen===image?box:screen.getBoundingClientRect();
+      bounds.push({left:edge(r.left,cx,Math.min),right:edge(r.right,cx,Math.max),
+        top:edge(r.top,cy,Math.min),bottom:edge(r.bottom,cy,Math.max)});
+    }
+  }
+  for(const frame of card.querySelectorAll('.cover-frame')) {
+    // An SVG viewport is not necessarily the size of its snapped stitch border.
+    bounds.push((frame.querySelector('[data-frame-contour]')||frame).getBoundingClientRect());
+  }
+  return bounds;
+}
+function drawAll() {
+  if(!motifs) return;
+  for(const card of cards) draw(card);
+}
 function draw(card) {
   const state=states.get(card);
   if(!state) return;
@@ -57,28 +88,12 @@ function draw(card) {
   const gridLeft=grid ? grid.x+Math.round((rect.left-grid.x)/CELL)*CELL : rect.left;
   const gridTop=grid ? grid.y+Math.round((rect.top-grid.y)/CELL)*CELL : rect.top;
   const shiftX=gridLeft-rect.left,shiftY=gridTop-rect.top;
-  const localBox=target=>{
-    const box=(typeof target==='string'?card.querySelector(target):target).getBoundingClientRect();
-    return {left:(box.left-gridLeft)/CELL,top:(box.top-gridTop)/CELL,right:(box.right-gridLeft)/CELL,bottom:(box.bottom-gridTop)/CELL};
-  };
-  const visual=localBox('.project-visual'),copy=localBox('.project-copy');
-  const phones=[...card.querySelectorAll('.phone-window, .mobile-screen-pair img')];
-  let mediaBoxes=phones.length>1?phones.map(localBox):[visual];
-  const pair=card.querySelector('.mobile-screen-pair');
-  if(pair){
-    // The two-screen cover zooms as a unit. Exclude the whole path of each
-    // phone's edges, even if a resize measures the pair halfway through zoom.
-    const box=localBox(pair),style=getComputedStyle(pair);
-    const scale=style.transform==='none'?1:new DOMMatrixReadOnly(style.transform).a;
-    const zoom=Number(style.getPropertyValue('--cover-zoom'))||1;
-    const cx=(box.left+box.right)/2,cy=(box.top+box.bottom)/2;
-    const edge=(p,c,choose)=>c+choose((p-c)/scale,(p-c)*zoom/scale);
-    mediaBoxes=mediaBoxes.map(b=>({
-      left:edge(b.left,cx,Math.min),right:edge(b.right,cx,Math.max),
-      top:edge(b.top,cy,Math.min),bottom:edge(b.bottom,cy,Math.max)
-    }));
-  }
+  const localBox=box=>({left:(box.left-gridLeft)/CELL,top:(box.top-gridTop)/CELL,
+    right:(box.right-gridLeft)/CELL,bottom:(box.bottom-gridTop)/CELL});
+  const visual=localBox(card.querySelector('.project-visual').getBoundingClientRect());
+  const copy=localBox(card.querySelector('.project-copy').getBoundingClientRect());
   const drawable=hover.matches||card.matches(':focus-visible');
+  const mediaBoxes=drawable?measureScreens(card).map(localBox):[];
   const signature=[CELL,width,height,gridLeft,shiftX,shiftY,document.documentElement.clientWidth,drawable,...Object.values(visual),...Object.values(copy),...mediaBoxes.flatMap(box=>Object.values(box))].join('/');
   if(signature===state.signature) return;
   state.signature=signature;
@@ -92,7 +107,6 @@ function draw(card) {
   const motif=motifs[state.name];
   const leftRoom=Math.max(0,Math.floor(gridLeft/CELL)-2);
   const rightRoom=Math.max(0,Math.floor((document.documentElement.clientWidth-gridLeft-width)/CELL)-2);
-  // Keep the complete native ornament, including over neighbouring captions.
   const pixels=makeHoverField(motif,{width:width/CELL,leftRoom,rightRoom,visual,copy,mediaBoxes})
     .map(([x,y])=>({x:shiftX+x*CELL,y:shiftY+y*CELL}));
   state.focusOrigin={x:shiftX+(visual.left+visual.right)*CELL/2,y:shiftY+(visual.top+visual.bottom)*CELL/2};
@@ -109,8 +123,8 @@ function draw(card) {
   else if(card.matches(':focus-visible')) reveal(card,state.focusOrigin);
   return true;
 }
-const observer=new ResizeObserver(entries=>entries.forEach(entry=>draw(entry.target)));
-document.addEventListener('project-frames-layout',()=>cards.forEach(draw));
+const observer=new ResizeObserver(drawAll);
+document.addEventListener('project-frames-layout',drawAll);
 const hover=matchMedia('(hover:hover) and (pointer:fine)');
 const reducedMotion=matchMedia('(prefers-reduced-motion:reduce)');
 let loading;
@@ -128,7 +142,7 @@ function initialize() {
       layer.className='project-pattern';layer.setAttribute('aria-hidden','true');card.prepend(layer);
       card.classList.add('has-ornament');
       card.tabIndex=0;
-      states.set(card,{name,layer,pointerOrigin:null,revealer:createStitchReveal()});draw(card);observer.observe(card);
+      states.set(card,{name,layer,pointerOrigin:null,revealer:createStitchReveal()});observer.observe(card);
       card.addEventListener('pointerenter',event=>enter(card,event));
       // Also catch the first move if the pointer was already over the card
       // while its SVG assets were loading. Do not restart on every movement.
@@ -147,16 +161,19 @@ function initialize() {
         draw(card);
       });
     }
+    drawAll();
   }).catch(()=>{loading=null;});
 }
-hover.addEventListener('change',()=>cards.forEach(card=>{
-  const state=states.get(card);
-  if(state&&!hover.matches) state.pointerOrigin=null;
-  draw(card);
-}));
-window.addEventListener('resize',()=>cards.forEach(draw),{passive:true});
+hover.addEventListener('change',()=>{
+  if(!hover.matches) for(const card of cards) {
+    const state=states.get(card);
+    if(state) state.pointerOrigin=null;
+  }
+  drawAll();
+});
+window.addEventListener('resize',drawAll,{passive:true});
 reducedMotion.addEventListener('change',()=>{
-  cards.forEach(draw);
+  drawAll();
   if(reducedMotion.matches) for(const card of cards) {
     if(card.classList.contains('pattern-revealing')) states.get(card)?.revealer.finish();
   }

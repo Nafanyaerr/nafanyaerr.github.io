@@ -1,6 +1,8 @@
 // Layout dimensions are counts of the shared stitch, including at breakpoints.
 export function makeHoverField(motif,{width,leftRoom,rightRoom,visual,copy,mediaBoxes=[visual]}) {
-  if(motif.layout) return makeSourceBorder(motif,{width,leftRoom,rightRoom,visual,copy});
+  const exclusions=[...mediaBoxes,copy];
+  const overlapsScreenOrCopy=(x,y)=>exclusions.some(b=>x<b.right&&x+1>b.left&&y<b.bottom&&y+1>b.top);
+  if(motif.layout) return makeSourceBorder(motif,{width,leftRoom,rightRoom,visual,overlapsScreenOrCopy});
   const visualWidth=visual.right-visual.left;
   const targetWidth=visualWidth+motif.side*2;
   const sideRoom=Math.min(visual.left+leftRoom,width+rightRoom-visual.right);
@@ -19,7 +21,6 @@ export function makeHoverField(motif,{width,leftRoom,rightRoom,visual,copy,media
   const rows=Math.ceil((visual.bottom-originY)/motif.repeatY);
   const fieldLeft=motif.pairedDiamonds?visual.left-sideRoom:-leftRoom;
   const fieldRight=motif.pairedDiamonds?visual.right+sideRoom:width+rightRoom;
-  const exclusions=[...mediaBoxes,copy];
   const result=new Map();
   for(let row=0;row<rows;row++) {
     for(let col=0;col<columns;col++) {
@@ -31,7 +32,7 @@ export function makeHoverField(motif,{width,leftRoom,rightRoom,visual,copy,media
         // Keep whole stitches outside each screen. Multi-screen covers expose
         // the original repeating field in their internal gutters as well.
         if(x < fieldLeft || x+1 > fieldRight || y+1 > visual.bottom) continue;
-        if(exclusions.some(b=>x<b.right&&x+1>b.left&&y<b.bottom&&y+1>b.top)) continue;
+        if(overlapsScreenOrCopy(x,y)) continue;
         result.set(`${x},${y}`,[x,y]);
       }
     }
@@ -41,14 +42,14 @@ export function makeHoverField(motif,{width,leftRoom,rightRoom,visual,copy,media
 
 // Preserve native stitch groups rather than rebuilding both borders out of a
 // single generic repeat. All coordinates are counts of the same 8.25px cross.
-function makeSourceBorder(motif,{width,leftRoom,rightRoom,visual,copy}) {
+function makeSourceBorder(motif,{width,leftRoom,rightRoom,visual,overlapsScreenOrCopy}) {
   const cells=new Map();
   const add=(part,ox,oy)=>{
     for(const [cx,cy] of part) {
       const x=ox+cx,y=oy+cy;
       if(x < -leftRoom || x+1 > width+rightRoom) continue;
       if(y+1 > visual.bottom+.01) continue;
-      if([visual,copy].some(b=>x<b.right&&x+1>b.left&&y<b.bottom&&y+1>b.top)) continue;
+      if(overlapsScreenOrCopy(x,y)) continue;
       cells.set(`${x.toFixed(3)},${y.toFixed(3)}`,[x,y]);
     }
   };

@@ -1,7 +1,7 @@
 // These SVGs already contain whole cells. Move each ornament as a unit so
 // responsive collage positions and mirrored corners share the brush's phase.
 const ornaments = Array.from(document.querySelectorAll(
-  '.about-ornament:not([data-stitch-anchor]), .contact-ornament img, .contact-corner'
+  '.about-ornament--green, .contact-ornament img, .contact-corner'
 ), element => ({element, dx:0, dy:0}));
 
 function snapOffset(distance, pitch) {
@@ -20,6 +20,11 @@ export function alignPageOrnaments({x, y, pitch}) {
   for (const {ornament, dx, dy} of positions) {
     if (Math.abs(dx - ornament.dx) < 0.01 && Math.abs(dy - ornament.dy) < 0.01) continue;
     ornament.element.style.translate = `${dx}px ${dy}px`;
+    if (ornament.element.matches('.about-ornament--green')) {
+      const collage = ornament.element.parentElement;
+      collage.style.setProperty('--seam-x', `${dx}px`);
+      collage.style.setProperty('--seam-y', `${dy}px`);
+    }
     ornament.dx = dx;
     ornament.dy = dy;
   }
