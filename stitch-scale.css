@@ -24,7 +24,12 @@
   }
 }
 
-/* Older browsers still get a valid stitch size when the grid cannot be snapped. */
+/* For a font-size, resolve the shared shell grid in viewport lengths. */
 @supports (width: round(down, 100px, 16px)) {
-  :root { --goat-reference-width: min(1408px, round(down, var(--goat-available-width), 16px)); }
+  :root {
+    --goat-reference-width: calc(round(nearest, min(1408px, var(--goat-available-width)) - var(--page-gutters), 32px) + var(--page-gutters));
+  }
+  @media (max-width: 700px) {
+    :root { --goat-reference-width: round(down, var(--goat-available-width), 16px); }
+  }
 }

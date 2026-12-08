@@ -35,46 +35,39 @@ function update(){
     const available=cardBox.width-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
     const visual=card.querySelector('.project-visual');
     const width=snap4(available),height=snap4(width*346.335846/527.625549);
+    const columns=Math.max(4,Math.round(width/cell));
     const rows=Math.max(4,Math.round(height/cell));
     const phones=[...visual.querySelectorAll('.phone-window')];
-    const phoneGutter=parseFloat(css.getPropertyValue('--phone-gutter'));
-    const compact=Number.isFinite(phoneGutter);
     visual.style.setProperty('--frame-cell',`${cell}px`);
     visual.style.width=`${width}px`;visual.style.height=`${height}px`;
-    const fit=(host,hostWidth,round=Math.round)=>{
-      const columns=Math.max(4,round(hostWidth/cell));
+    const visualBox=visual.getBoundingClientRect();
+    let frameX=visualBox.left+(visualBox.width-columns*cell)/2;
+    let frameY=visualBox.top+(visualBox.height-rows*cell)/2;
+    if(grid){
+      frameX=grid.x+Math.round((frameX-grid.x)/cell)*cell;
+      frameY=grid.y+Math.round((frameY-grid.y)/cell)*cell;
+    }
+    card.style.setProperty('--cover-left',`${frameX-cardBox.left-parseFloat(css.paddingLeft)}px`);
+    card.style.setProperty('--cover-right',`${cardBox.right-parseFloat(css.paddingRight)-frameX-columns*cell}px`);
+    card.style.setProperty('--cover-bottom-offset',`${frameY+rows*cell-visualBox.bottom}px`);
+    const fit=(host,startColumn,span)=>{
       const box=host.getBoundingClientRect();
-      const frameWidth=columns*cell,frameHeight=rows*cell;
-      let left=(box.width-frameWidth)/2,top=(box.height-frameHeight)/2;
-      if(grid){
-        // Shift the centered frame and its screenshot together, by at most half a stitch.
-        left=grid.x+Math.round((box.left+left-grid.x)/cell)*cell-box.left;
-        top=grid.y+Math.round((box.top+top-grid.y)/cell)*cell-box.top;
-      }
-      host.style.setProperty('--frame-inset',`${top+cell}px ${box.width-frameWidth-left+cell}px ${box.height-frameHeight-top+cell}px ${left+cell}px`);
-      if(compact && host===(phones[0]??visual)){
-        // Align the mobile caption with the painted border, including the first phone.
-        card.style.setProperty('--cover-left',`${box.left+left-cardBox.left}px`);
-        card.style.setProperty('--cover-bottom-offset',`${box.top+top+frameHeight-visual.getBoundingClientRect().bottom}px`);
-      }
-      frame(host,columns,rows,cell,left,top);
+      const left=frameX+startColumn*cell-box.left,top=frameY-box.top;
+      host.style.setProperty('--frame-inset',`${top+cell}px ${box.width-span*cell-left+cell}px ${box.height-rows*cell-top+cell}px ${left+cell}px`);
+      frame(host,span,rows,cell,left,top);
     };
     if(phones.length){
-      let phoneWidth, gap;
-      if(compact){
-        // Whole stitch columns keep both visible gutters equal after snapping.
-        gap=Math.max(1,Math.round(phoneGutter/cell))*cell;
-        phoneWidth=Math.floor((width-2*gap)/(3*cell))*cell;
-      }else{
-        const minGap=Math.ceil(2*cell/4)*4;
-        phoneWidth=Math.max(32,Math.floor((width-2*minGap)/3/8)*8);
-        gap=(width-3*phoneWidth)/2;
+      // Choose the gap (1–3 stitches) that leaves three identical whole-stitch frames.
+      const gap=3-(columns%3);
+      const span=(columns-2*gap)/3;
+      visual.style.gap=`${gap*cell}px`;
+      for(const phone of phones){
+        phone.style.width=`${span*cell}px`;
+        phone.style.height=`${height}px`;
       }
-      visual.style.gap=`${gap}px`;
-      for(const phone of phones){phone.style.width=`${phoneWidth}px`;phone.style.height=`${height}px`;}
-      for(const phone of phones)fit(phone,phoneWidth,compact?Math.round:Math.ceil);
+      phones.forEach((phone,i)=>fit(phone,i*(span+gap),span));
     }else{
-      fit(visual,width);
+      fit(visual,0,columns);
     }
   }
   document.dispatchEvent(new Event('project-frames-layout'));

@@ -1,31 +1,12 @@
-/* Leave any remaining viewport pixels at the far edge so the article grid and
-   its eight columns can keep whole 4px steps. */
 .case-page{
-  --case-edge:max(10%,calc((100% - 1408px)/2));
-  --case-ideal-width:min(1408px,80vw);
-  --case-gutters:calc(7 * var(--review-gap));
-  --case-target-width:calc(round(nearest, var(--case-ideal-width) - var(--case-gutters), 32px) + var(--case-gutters));
-  --review-gap:32px;--chapter-gap:96px;--end-gap:112px;--footer-gap:80px;
+  --review-gap:var(--page-grid-gap);--chapter-gap:96px;--end-gap:112px;--footer-gap:80px;
   --case-anchor-space:80px;--case-menu-size:15px;
 }
 @media(max-width:1000px){
- .case-page{--case-edge:32px;--case-ideal-width:calc(100% - 64px);
-   --review-gap:24px;--chapter-gap:72px;--end-gap:80px;--footer-gap:64px;--case-anchor-space:128px}
+ .case-page{--chapter-gap:72px;--end-gap:80px;--footer-gap:64px;--case-anchor-space:128px}
 }
 @media(max-width:700px){
- .case-page{--case-edge:20px;--case-target-width:round(down,calc(100% - 40px),16px);
-   --review-gap:20px;--chapter-gap:64px;--end-gap:64px;--footer-gap:48px;--case-anchor-space:160px}
-}
-@supports(width:round(nearest,10px,4px)){
- .case-page{--case-edge:round(nearest,calc((100% - var(--case-target-width))/2),4px)}
-}
-.case-page :is(.case-review-header-inner.shell,main.case-review.shell,.site-footer.shell){
- width:auto;max-width:none;margin-inline:var(--case-edge)
-}
-@supports(width:round(nearest,10px,4px)){
- .case-page :is(.case-review-header-inner.shell,main.case-review.shell,.site-footer.shell){
-  width:var(--case-target-width);margin-inline-end:auto
- }
+ .case-page{--chapter-gap:64px;--end-gap:64px;--footer-gap:48px;--case-anchor-space:160px}
 }
 .case-page main.case-review{padding-top:56px}
 .case-page .secondary-action.secondary-action{padding-block:8px}

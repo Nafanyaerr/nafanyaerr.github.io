@@ -149,15 +149,16 @@ body .site-footer .copyright { color: var(--ink); }
 /* Text containers may grow. This also supports browser text-size preferences. */
 body:not(.case-page) .site-header {
   height:auto;
-  min-height:80px;
+  min-height:76px;
   padding-block:16px;
+  align-items:flex-start;
 }
-body.home-frame501 .site-header { height:auto; min-height:72px; padding-block:16px; }
 body:not(.case-page) .site-header nav { flex-wrap:wrap; max-width:100%; }
 body:not(.case-page) .site-header nav a[data-menu] {
   width:auto;
   height:auto;
   min-height:44px;
+  padding-block:8px;
   white-space:normal;
   max-width:100%;
 }

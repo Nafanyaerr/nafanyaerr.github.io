@@ -40,14 +40,34 @@ html:has(.site-header) {
  .site-header nav a[data-menu="contact"]{width:78px}
 }
 
-/* Common page edges for the project index, case studies and footer. */
-:root{--review-max:1400px;--review-gutter:clamp(20px,4.2vw,80px)}
+/* The eight-column case grid also sets the outer edges of the other pages. */
+:root {
+  --page-grid-gap:32px;
+  --page-ideal-width:min(1408px,80vw);
+  --page-width:var(--page-ideal-width);
+  --page-left:auto;
+}
+@media(max-width:1000px) {
+  :root { --page-grid-gap:24px; --page-ideal-width:calc(100% - 64px); }
+}
+@media(max-width:700px) {
+  :root { --page-grid-gap:20px; --page-ideal-width:calc(100% - 40px); }
+}
+@supports(width:round(nearest,10px,4px)) {
+  :root {
+    --page-gutters:calc(7 * var(--page-grid-gap));
+    --page-width:calc(round(nearest,var(--page-ideal-width) - var(--page-gutters),32px) + var(--page-gutters));
+    --page-left:round(nearest,calc((100% - var(--page-width))/2),4px);
+  }
+  @media(max-width:700px) {
+    :root { --page-width:round(down,var(--page-ideal-width),16px); }
+  }
+}
 body .shell,body .case-editorial.shell {
-  width:min(var(--review-max),calc(100% - 2 * var(--review-gutter)));
-  max-width:none;margin-inline:auto;
+  width:var(--page-width);max-width:none;margin-inline:var(--page-left) auto;
 }
 body:not(.case-page) .site-header {
-  width:min(var(--review-max),calc(100% - 2 * var(--review-gutter)));
+  width:var(--page-width);
   max-width:none;margin-inline:auto;height:80px;padding:0;
   align-items:center;justify-content:center;
 }

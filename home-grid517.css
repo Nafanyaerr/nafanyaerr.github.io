@@ -1,13 +1,4 @@
-/* Desktop 15 / Figma 517:7870. Layout uses a 4px spacing grid.
-   The 16px shell increment keeps both columns and the three-phone layout
-   on that grid. Native stitch and illustration geometry is not stretched. */
-body.home-frame501{--home-content-width:min(1408px,round(down,80vw,16px))}
-body.home-frame501 :is(main.shell,.site-header,.site-footer){
-  width:var(--home-content-width);max-width:none;
-}
-body.home-frame501 :is(main.shell,.site-footer){
-  margin-left:round(nearest,calc((100% - var(--home-content-width))/2),4px);margin-right:0;
-}
+/* Desktop 15 / Figma 517:7870. Cards follow the shared page grid. */
 body.home-frame501 .site-header{height:72px;margin-inline:auto;padding:20px 0 0;align-items:flex-start;justify-content:center}
 body.home-frame501 .site-header nav{gap:4px;align-items:center}
 body.home-frame501 .site-header nav a{height:36px;padding-block:8px}
@@ -28,7 +19,15 @@ body.home-frame501 .site-header [data-menu="contact"]{width:96px}
 .home-frame501 .figma-work .work-paired-cases>.project{
   width:100%;margin:0;padding:24px 16px 12px;align-self:start;
 }
-.home-frame501 .figma-work .project .project-copy{margin-top:var(--copy-gap);padding:0}
+.home-frame501 .figma-work .project .project-copy{
+  width:auto;margin-inline:var(--cover-left,0px) var(--cover-right,0px);
+  margin-top:calc(var(--copy-gap) + var(--cover-bottom-offset,0px));padding:0;
+}
+.home-frame501 .figma-work .project-mobile .project-visual{justify-content:center}
+.home-frame501 .figma-work .phone-window .project-image{background:white}
+.home-frame501 .figma-work .phone-window .project-image img{
+  object-fit:contain;
+}
 .home-frame501 .figma-work .project .project-copy h3{font-size:24px;line-height:32px}
 .home-frame501 .figma-work .project .project-copy p{
   max-width:52ch;margin-top:8px;text-wrap:pretty;
@@ -42,7 +41,6 @@ body.home-frame501 .site-header [data-menu="contact"]{width:96px}
 .home-frame501 .copyright{gap:12px}
 .home-frame501 .site-footer .email{justify-self:end}
 @media(min-width:701px) and (max-width:1000px){
- body.home-frame501{--home-content-width:round(down,calc(100% - 64px),16px)}
  .home-frame501 main .hero{min-height:0;padding:64px 0 96px}
  .home-frame501 .hero .hero-content{align-items:center}
  .home-frame501 .hero .hero-content h1{margin:0;font-size:24px;line-height:36px}
@@ -53,7 +51,6 @@ body.home-frame501 .site-header [data-menu="contact"]{width:96px}
  .home-frame501 .site-footer{grid-template-columns:minmax(0,1fr) 104px 64px 72px;column-gap:24px}
 }
 @media(max-width:700px){
- body.home-frame501{--home-content-width:round(down,calc(100% - 40px),16px)}
  body.home-frame501 .site-header{height:64px;padding-top:16px}
  body.home-frame501 .site-header [data-menu="work"]{width:60px}
  body.home-frame501 .site-header [data-menu="history"]{width:76px}
@@ -64,14 +61,8 @@ body.home-frame501 .site-header [data-menu="contact"]{width:96px}
  .home-frame501 .hero .hero-content h1{margin:0;font-size:24px;line-height:36px}
  .home-frame501 .hero .hero-content .hero-art{align-self:center}
  .home-frame501 h2{font-size:32px;line-height:40px}
- .home-frame501 .figma-work .work-paired-cases{--copy-gap:12px;--phone-gutter:12px;gap:32px;margin-top:32px}
+ .home-frame501 .figma-work .work-paired-cases{--copy-gap:12px;gap:32px;margin-top:32px}
  .home-frame501 .figma-work .work-paired-cases>.project{padding:0}
- .home-frame501 .figma-work .project-mobile .project-visual{justify-content:center}
- .home-frame501 .figma-work .project .project-copy{
-   width:auto;
-   margin-inline-start:var(--cover-left,0px);
-   margin-top:calc(var(--copy-gap) + var(--cover-bottom-offset,0px));
- }
  .home-frame501 .figma-work .project .project-copy p{margin-top:4px}
  .home-frame501 .figma-work .project .project-copy h3{font-size:24px;line-height:32px}
  .home-frame501 .experiments{margin-top:128px;margin-bottom:80px}

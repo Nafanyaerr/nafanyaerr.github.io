@@ -142,7 +142,3 @@
 .case-page main.case-review .result-details dd,
 .case-page main.case-review .result-context { margin-block:var(--space-detail) 0; }
 .case-page main.case-review :is(.result-lead,.result-note) { margin-block:0; }
-
-@media(max-width:760px) {
-  .case-page main.case-review .report-opening .story-lead { margin-block-start:var(--space-heading); }
-}

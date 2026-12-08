@@ -1,11 +1,4 @@
 /* History — Figma 308:1059. Shared navigation and footer interactions remain. */
-.history-page {
-  --history-width:min(1400px,80%);
-}
-body.history-page .shell,
-body.history-page .site-header {
-  width:var(--history-width);
-}
 body.history-page .site-header {
   height:80px;
 }
@@ -73,9 +66,6 @@ body.history-page .site-header {
 }
 .history-page .site-footer .back-top { margin-left:108px; }
 @media(max-width:1000px) {
-  .history-page {
-    --history-width:calc(100% - 48px);
-  }
   .history-page .history-content,
   .history-page .site-footer { margin-top:80px; }
   .history-page .site-footer .back-top { margin-left:0; }
@@ -91,9 +81,6 @@ body.history-page .site-header {
   }
 }
 @media(max-width:650px) {
-  .history-page {
-    --history-width:calc(100% - 40px);
-  }
   body.history-page .site-header { height:68px; }
   .history-page .history-content { margin-top:40px; }
   .history-page .site-footer { margin-top:56px; }
@@ -112,9 +99,9 @@ body.history-page .site-header {
   .history-page .history-table td {
     display:block;
     min-height:0;
-    padding:0!important;
-    background:transparent!important;
+    padding:0;
+    background:transparent;
     margin:0;
   }
-  .history-page .history-table td:first-child { color:inherit; }
+  .history-page .history-table td:first-child { padding-inline:0; color:inherit; }
 }

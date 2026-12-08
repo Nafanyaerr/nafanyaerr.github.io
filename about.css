@@ -1,13 +1,6 @@
 body.about-page {
-  --about-width: min(1408px, round(down, 80vw, 16px));
   --about-gap: 32px;
   background: var(--page, #faf9f5);
-}
-
-body.about-page :is(main.shell, .site-header, .site-footer) {
-  width: var(--about-width);
-  max-width: none;
-  margin-inline: auto;
 }
 
 body.about-page .site-header { min-height: 72px; padding: 16px 0; }
@@ -88,7 +81,7 @@ body.about-page .site-header { min-height: 72px; padding: 16px 0; }
 .about-interests {
   display: grid;
   gap: 16px;
-  margin-top: 120px;
+  margin-top: 64px;
 }
 
 .about-gallery {
@@ -167,7 +160,7 @@ body.about-page .site-header { min-height: 72px; padding: 16px 0; }
 .about-page .site-footer { margin-top: 120px; margin-bottom: 16px; gap: 32px; }
 
 @media (max-width: 1000px) {
-  body.about-page { --about-width: round(down, calc(100% - 64px), 16px); --about-gap: 24px; }
+  body.about-page { --about-gap: 24px; }
   .about-page main { padding-top: 64px; }
   .about-page .site-footer { margin-top: 100px; }
   .about-collage--making {
@@ -176,12 +169,10 @@ body.about-page .site-header { min-height: 72px; padding: 16px 0; }
     margin-top: 48px;
   }
   .about-collage--portrait { width: min(100%, 412px); }
-  .about-interests { margin-top: 64px; }
   .about-gallery { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 80px; }
 }
 
 @media (max-width: 700px) {
-  body.about-page { --about-width: round(down, calc(100% - 40px), 16px); }
   body.about-page .site-header { min-height: 64px; }
   .about-page main { padding-top: 40px; }
   .about-composition { grid-template-columns: 1fr; gap: 48px; }
