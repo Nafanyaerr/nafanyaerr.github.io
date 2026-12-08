@@ -33,8 +33,8 @@ fi
 echo "MobileSafari simulator: $udid"
 xcrun simctl bootstatus "$udid" -b
 trap 'xcrun simctl io "$udid" screenshot "$output/simulator.png" || true' EXIT
-xcrun simctl openurl "$udid" https://afonina.uk/contact.html || true
+xcrun simctl openurl "$udid" https://afonina.uk/about.html || true
 xcodebuild test -project "$qa_root/SafariQA.xcodeproj" -scheme SafariQA \
   -destination "platform=iOS Simulator,id=$udid" -parallel-testing-enabled NO \
   -resultBundlePath "$output/Safari.xcresult" -derivedDataPath "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/safari-native-derived" \
-  -only-testing:SafariTests/SafariTests/testContactHistoryAndProject
+  -only-testing:SafariTests/SafariTests/testOrnamentsOnPublishedPages

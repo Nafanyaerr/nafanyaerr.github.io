@@ -48,45 +48,43 @@ final class SafariTests: XCTestCase {
         return false
     }
 
-    func testContactHistoryAndProject() throws {
-        let url = try XCTUnwrap(URL(string: "https://afonina.uk/contact.html"))
+    func testOrnamentsOnPublishedPages() throws {
+        let home = try XCTUnwrap(URL(string: "https://afonina.uk/#selected-work"))
+        let about = try XCTUnwrap(URL(string: "https://afonina.uk/about.html#about-making"))
         let web = safari.webViews.firstMatch
-        let contact = web.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "Or just say hi")).firstMatch
-
+        let project = web.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Business Phone Platform")).firstMatch
+        XCUIDevice.shared.orientation = .portrait
         XCUIDevice.shared.press(.home)
         safari.activate()
         _ = dismissSetup()
-        // Apple's native URL launch API targets MobileSafari explicitly. It
-        // also works if the simctl openurl request was consumed by onboarding.
-        safari.open(url)
+        safari.open(home)
         var reopen = false
         let deadline = Date().addingTimeInterval(65)
-        while !contact.exists && Date() < deadline {
-            if dismissSetup() {
-                reopen = true
-            } else if reopen {
-                reopen = false
-                safari.open(url)
-            } else {
-                RunLoop.current.run(until: Date().addingTimeInterval(0.4))
-            }
+        while !project.exists && Date() < deadline {
+            if dismissSetup() { reopen = true }
+            else if reopen { reopen = false; safari.open(home) }
+            else { RunLoop.current.run(until: Date().addingTimeInterval(0.4)) }
         }
-        XCTAssertTrue(contact.exists, "Contact headline did not appear in MobileSafari.")
-        for name in ["Email a@afonina.uk", "LinkedIn", "Telegram"] {
-            XCTAssertTrue(web.links[name].firstMatch.exists, "Contact link missing: " + name)
-        }
-        capture("01 Contact")
-
-        let history = web.links["History"].firstMatch
-        XCTAssertTrue(history.isHittable, "History should be reachable from the header.")
-        history.tap()
-        let project = web.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Business Phone Platform")).firstMatch
-        XCTAssertTrue(project.waitForExistence(timeout: 30), "A single tap should open History.")
-        capture("02 History")
+        XCTAssertTrue(project.exists, "Selected work must load in MobileSafari")
         if !project.isHittable { web.swipeUp() }
+        capture("01 Selected work")
         project.tap()
         let title = web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "CallGrid")).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 30), "A single tap should open the CallGrid case.")
-        capture("03 CallGrid")
+        XCTAssertTrue(title.waitForExistence(timeout: 30), "First tap should open the project")
+        safari.open(about)
+        let portrait = web.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "holding balls of yarn")).firstMatch
+        XCTAssertTrue(portrait.waitForExistence(timeout: 30), "About portrait is present")
+        capture("02 Portrait About")
+        portrait.tap()
+        let close = web.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Close full-screen image")).firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 20), "One tap should open the photo")
+        close.tap()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCTAssertTrue(portrait.waitForExistence(timeout: 15), "About survives rotation")
+        capture("03 Landscape About")
+        portrait.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 20), "Photo opens after rotation")
+        close.tap()
     }
 }

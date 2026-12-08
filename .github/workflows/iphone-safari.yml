@@ -1,26 +1,50 @@
-name: Mobile Safari on the published portfolio
+name: Published portfolio ornament QA
 on:
   push:
-    branches: [codex/safari-qa-native-iphone]
+    branches: [codex/safari-qa-ornaments-dec08]
 permissions:
   contents: read
 jobs:
-  native-safari:
+  iphone:
     runs-on: macos-15-intel
-    timeout-minutes: 23
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Open Contact and tap through History to CallGrid in MobileSafari
+          sparse-checkout: .qa
+      - name: Check the published About collage and project tap in iPhone Safari
         run: bash .qa/ios/run.sh
-      - name: Save the iPhone screenshots and XCTest result
+      - name: Save XCTest evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: safari-iphone-evidence
-          path: |
-            ${{ runner.temp }}/safari-native-evidence/simulator.png
-            ${{ runner.temp }}/safari-native-evidence/*.xcresult
+          name: native-iphone-safari
+          path: ${{ runner.temp }}/safari-native-evidence
           retention-days: 1
-          if-no-files-found: ignore
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            browser: safari
+          - os: ubuntu-latest
+            browser: chrome
+          - os: ubuntu-latest
+            browser: firefox
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .qa
+      - name: Enable Safari WebDriver on macOS
+        if: matrix.browser == 'safari'
+        run: sudo safaridriver --enable
+      - name: Run against the two published pages
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ornament-qa"
+          "$RUNNER_TEMP/ornament-qa/bin/pip" -q install selenium==4.38.0
+          "$RUNNER_TEMP/ornament-qa/bin/python" -u .qa/ornaments.py ${{ matrix.browser }}
