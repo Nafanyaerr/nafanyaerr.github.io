@@ -22,6 +22,13 @@ jobs:
           UDID=$(cat device.txt)
           xcrun simctl bootstatus "$UDID" -b > evidence/boot.log 2>&1 &
           BOOT=$!
+          (
+            python3 -m venv "$RUNNER_TEMP/vision"
+            "$RUNNER_TEMP/vision/bin/pip" install --quiet 'opencv-python-headless==4.11.0.86'
+            swiftc ReadLabels.swift -o "$RUNNER_TEMP/readshot"
+            curl -fsSL --retry 3 https://afonina.uk/assets/about/578-11133.webp -o "$RUNNER_TEMP/yarn.webp"
+          ) &
+          VISION=$!
           curl -fsSL -o "$RUNNER_TEMP/wda.zip" https://github.com/appium/WebDriverAgent/releases/download/v16.12.8/WebDriverAgentRunner-Build-Sim-x86_64.zip
           ditto -xk "$RUNNER_TEMP/wda.zip" "$RUNNER_TEMP/ios-wda"
           export QA_WDA_PATH="$(find "$RUNNER_TEMP/ios-wda" -type d -name 'WebDriverAgentRunner-Runner.app' -print -quit)"
@@ -38,7 +45,8 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:4723/status
-          python3 -u probe.py "$UDID"
+          wait "$VISION"
+          "$RUNNER_TEMP/vision/bin/python" -u native_probe.py "$UDID"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
