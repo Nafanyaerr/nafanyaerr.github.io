@@ -64,8 +64,15 @@ body.home-frame501 .site-header [data-menu="contact"]{width:96px}
  .home-frame501 .hero .hero-content h1{margin:0;font-size:24px;line-height:36px}
  .home-frame501 .hero .hero-content .hero-art{align-self:center}
  .home-frame501 h2{font-size:32px;line-height:40px}
- .home-frame501 .figma-work .work-paired-cases{--copy-gap:16px;gap:56px;margin-top:40px}
- .home-frame501 .figma-work .work-paired-cases>.project{padding:4px 4px 12px}
+ .home-frame501 .figma-work .work-paired-cases{--copy-gap:12px;--phone-gutter:12px;gap:32px;margin-top:32px}
+ .home-frame501 .figma-work .work-paired-cases>.project{padding:0}
+ .home-frame501 .figma-work .project-mobile .project-visual{justify-content:center}
+ .home-frame501 .figma-work .project .project-copy{
+   width:auto;
+   margin-inline-start:var(--cover-left,0px);
+   margin-top:calc(var(--copy-gap) + var(--cover-bottom-offset,0px));
+ }
+ .home-frame501 .figma-work .project .project-copy p{margin-top:4px}
  .home-frame501 .figma-work .project .project-copy h3{font-size:24px;line-height:32px}
  .home-frame501 .experiments{margin-top:128px;margin-bottom:80px}
 }
