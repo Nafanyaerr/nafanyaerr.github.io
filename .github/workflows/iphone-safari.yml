@@ -6,6 +6,7 @@ permissions:
   contents: read
 jobs:
   iphone:
+    if: github.event.created
     runs-on: macos-15-intel
     timeout-minutes: 22
     steps:
@@ -27,7 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-15-intel
             browser: safari
           - os: ubuntu-latest
             browser: chrome

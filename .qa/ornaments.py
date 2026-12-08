@@ -26,8 +26,18 @@ try:
     assert len(cards) == 6
     for card in cards:
         print('Checking', card.get_attribute('class'))
-        browser.execute_script("arguments[0].scrollIntoView({block:'center'})", card)
-        ActionChains(browser).move_to_element(card.find_element(By.CSS_SELECTOR,'.project-visual')).perform()
+        target = card.find_element(By.CSS_SELECTOR,'.project-image')
+        hit = browser.execute_async_script("""
+          const el=arguments[0],done=arguments[arguments.length-1];
+          el.scrollIntoView({block:'center',behavior:'instant'});
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{
+            const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+            const actual=document.elementFromPoint(x,y);
+            done([actual?.closest('.project')===el.closest('.project'),x,y,actual?.tagName]);
+          }));""",target)
+        print('Mouse target',hit)
+        assert hit[0], hit
+        ActionChains(browser).move_to_element(target).perform()
         wait.until(lambda b: len(card.find_elements(By.CSS_SELECTOR,'.project-pattern [data-cross].is-visible')) > 0)
         intersects = browser.execute_script("""
           const card=arguments[0], boxes=[...card.querySelectorAll('.project-image')].map(el=>el.getBoundingClientRect());
@@ -63,7 +73,7 @@ try:
         print(width, json.dumps(metrics))
         assert not metrics.get('error') and metrics['clear'] > .96 and metrics['foot'] < .1 and metrics['overflow'] <= 1, metrics
     link=browser.find_element(By.CSS_SELECTOR,'#about-making a[href$="578-11133.webp"]')
-    browser.execute_script("arguments[0].scrollIntoView({block:'center'})",link)
+    browser.execute_script("arguments[0].scrollIntoView({block:'center',behavior:'instant'})",link)
     link.click()
     wait.until(lambda b:b.find_element(By.CSS_SELECTOR,'.case-lightbox[open] .case-lightbox-image').get_property('naturalWidth') > 0)
     browser.find_element(By.CSS_SELECTOR,'.case-lightbox-close').click()
