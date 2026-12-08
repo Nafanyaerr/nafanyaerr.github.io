@@ -13,18 +13,28 @@ device=os.environ["UDID"]
 host=str(temp/"hostinput")
 events=[]
 def note(label,**fields):
-    item=dict(event=label,utc=time.time(),**fields)
+    item={"event":label,"recordedAt":time.time(),**fields}
     events.append(item)
     (out/"events.json").write_text(json.dumps(events,indent=2))
     print(item,flush=True)
 def run(args):
-    return subprocess.run([str(v) for v in args],check=True,capture_output=True,timeout=32).stdout
+    result=subprocess.run([str(v) for v in args],capture_output=True,timeout=45)
+    if result.returncode:
+        raise RuntimeError(result.stderr.decode(errors="replace")+str(args[0:2]))
+    return result.stdout
 def state():
     return json.loads(run([host,"state"]))
 def desktop(name):
     f=out/(name+".png")
     run(["screencapture","-x","-m","-t","png",f])
     return f
+def patch(x,y,name):
+    # Capture the real 48pt patch at the input coordinate. Warm the same capture
+    # during calibration; the measured tap waits only for the first pixel match.
+    f=out/(name+".png")
+    region=f"-R{round(x)-24},{round(y)-24},48,48"
+    run(["screencapture","-x",region,f])
+    return cv2.imread(str(f),cv2.IMREAD_GRAYSCALE)
 def calibrate(name,landscape):
     limit=time.monotonic()+55
     while time.monotonic()<limit:
@@ -35,7 +45,10 @@ def calibrate(name,landscape):
             if match:
                 # Quartz Event coordinates are in points, screenshots in pixels.
                 dx=win["displayWidth"]/match["screenWidth"];dy=win["displayHeight"]/match["screenHeight"]
-                x=match["x"]*dx;y=match["y"]*dy
+                x=match["x"]*dx
+                # In landscape the sticky menu covers the top of this image.
+                # Hit the visible yarn, well inside the lower half of the photo.
+                y=(match["y"]+(match["height"]*.21 if landscape else 0))*dy
                 if win["x"]<x<win["x"]+win["w"] and win["y"]<y<win["y"]+win["h"]:
                     note(name,window=win,photo=match,target=[x,y])
                     return win,x,y,match
@@ -53,6 +66,7 @@ calibrate("01-green-glasses-portrait",False)
 run([host,"left"])
 time.sleep(1)
 win,x,y,cal=calibrate("02-landscape-calibration",True)
+template=patch(x,y,"02-target-patch")
 run([host,"right"])
 time.sleep(1)
 calibrate("03-portrait-before-rotation",False)
@@ -60,10 +74,28 @@ video=subprocess.Popen(["xcrun","simctl","io",device,"recordVideo","--codec=h264
                         stdout=subprocess.DEVNULL,stderr=open(out/"record.log","w"))
 try:
     time.sleep(1)
-    times=json.loads(run([host,"trial",win["x"],win["y"],win["w"],win["h"],x,y]))
-    note("One mouse down and up on Simulator after rotation",**times)
+    tool=subprocess.Popen([host,"trial",*map(str,[win["x"],win["y"],win["w"],win["h"],x,y])],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    marker=out/"landscape-frame.json"
+    until=time.monotonic()+18
+    while not marker.exists() and time.monotonic()<until and tool.poll() is None:time.sleep(.007)
+    target=json.loads(marker.read_text())
+    for attempt in range(12):
+        shot_begin=time.monotonic()
+        tile=patch(target["x"],target["y"],"03-visible-target-at-tap")
+        t=cv2.resize(tile,(48,48))
+        pattern=cv2.resize(template,(48,48))[5:-5,5:-5]
+        score=cv2.minMaxLoc(cv2.matchTemplate(t,pattern,cv2.TM_CCOEFF_NORMED))[1]
+        if score>.82 and t.std()>12:
+            (out/"photo-visible").touch()
+            note("Photo pixels confirmed at the input point",score=score,captureSeconds=time.monotonic()-shot_begin)
+            break
+    receipt,problem=tool.communicate(timeout=26)
+    if tool.returncode:raise RuntimeError(problem.decode(errors="replace"))
+    (out/"tap-timing.json").write_bytes(receipt)
     time.sleep(.5)
     result=desktop("04-after-single-tap-host")
+    times=json.loads(receipt)
+    note("One mouse down and up on Simulator after rotation",**times)
     crop=out/"05-actual-device-window.png"
     cropped(result,state(),crop)
     native=out/"06-ios-framebuffer.png"
