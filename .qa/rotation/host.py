@@ -39,7 +39,12 @@ def calibrate(name,landscape):
     limit=time.monotonic()+55
     while time.monotonic()<limit:
         win=state()
-        f=desktop(name)
+        try:
+            f=desktop(name)
+        except (RuntimeError,subprocess.TimeoutExpired) as error:
+            print("Waiting for WindowServer image:",error,flush=True)
+            time.sleep(1)
+            continue
         if (win["w"]>win["h"])==landscape:
             match=locate(f)
             if match:

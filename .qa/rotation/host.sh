@@ -17,7 +17,6 @@ for i in $(seq 1 45); do
 done
 cat "$OUT/window.json"
 python3 -c 'import json,sys;v=json.load(open(sys.argv[1]));assert v["eventAccess"],"No macOS permission to post mouse/keyboard events"' "$OUT/window.json"
-screencapture -x -m -t png "$OUT/00-native-session.png"
 (
  python3 -m venv "$RUNNER_TEMP/host-venv"
  "$RUNNER_TEMP/host-venv/bin/pip" -q install opencv-python-headless==4.11.0.86
