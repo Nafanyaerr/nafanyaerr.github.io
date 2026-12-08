@@ -1,5 +1,6 @@
 import base64
 import json
+import os
 import sys
 import time
 import traceback
@@ -18,7 +19,7 @@ key = "element-6066-11e4-a52e-4f735466cecf"
 def api(method, route, data=None):
     req = urllib.request.Request(PORT + route, method=method, data=json.dumps(data).encode() if data is not None else None, headers={"Content-Type":"application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=420) as r:
+        with urllib.request.urlopen(req, timeout=720) as r:
             value = json.load(r)["value"]
             if isinstance(value, dict) and "error" in value: raise RuntimeError(str(value)[:1600])
             return value
@@ -43,6 +44,7 @@ try:
     capabilities = {"platformName":"iOS","browserName":"Safari",
         "appium:automationName":"XCUITest","appium:udid":sys.argv[1],
         "appium:waitForIdleTimeout":0,"appium:animationCoolOffTimeout":0,
+        "appium:usePreinstalledWDA":True,"appium:prebuiltWDAPath":os.environ["QA_WDA_PATH"],
         "appium:wdaLaunchTimeout":180000,"appium:wdaConnectionTimeout":180000,
         "appium:showXcodeLog":True,"appium:nativeWebTap":True,"appium:nativeWebTapStrict":True,
         "appium:safariInitialUrl":URL,"appium:webviewConnectRetries":80,
