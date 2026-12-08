@@ -1,0 +1,35 @@
+name: iPhone Safari first tap on rotation
+on:
+  push:
+    branches: [codex/qa-iphone-trusted-turn-dec08]
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Boot iPhone and start Appium
+        run: |
+          mkdir -p evidence
+          python3 select.py > device.txt
+          UDID=$(cat device.txt)
+          xcrun simctl bootstatus "$UDID" -b > evidence/boot.log 2>&1 &
+          BOOT=$!
+          npm install --prefix "$RUNNER_TEMP/qa" appium@3
+          "$RUNNER_TEMP/qa/node_modules/.bin/appium" driver install xcuitest
+          "$RUNNER_TEMP/qa/node_modules/.bin/appium" --address 127.0.0.1 --port 4723 --log evidence/driver.log > /dev/null 2>&1 &
+          wait "$BOOT"
+          python3 -u probe.py "$UDID"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-iphone-rotate-result
+          path: evidence/
+          retention-days: 3
