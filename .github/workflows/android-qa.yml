@@ -1,0 +1,30 @@
+name: Published Android Chrome check
+on:
+  push:
+    branches: [codex/qa-published-android-chrome-dec8]
+permissions:
+  contents: read
+jobs:
+  android-chrome:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Enable the runner's KVM device
+        run: sudo setfacl -m "u:$(whoami):rw" /dev/kvm
+      - name: Test the published portfolio in Android Chrome
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis_playstore
+          profile: pixel_6
+          ram-size: 2048M
+          emulator-boot-timeout: 540
+          script: bash .github/qa/android-launch.sh
