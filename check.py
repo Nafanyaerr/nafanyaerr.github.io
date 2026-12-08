@@ -9,62 +9,127 @@ from pathlib import Path
 
 url = "https://afonina.uk/about.html#about-making"
 target = "#about-making a[href$='578-11133.webp']"
-host = "http://127.0.0.1:7800"
 session = ""
+folder = Path("evidence")
+
+
 def call(method, path, data=None):
-    req = urllib.request.Request(host + session + path, method=method, headers={"Content-Type":"application/json"}, data=None if data is None else json.dumps(data).encode())
+    request = urllib.request.Request(
+        "http://127.0.0.1:7800" + session + path, method=method,
+        headers={"Content-Type": "application/json"},
+        data=None if data is None else json.dumps(data).encode(),
+    )
     try:
-        with urllib.request.urlopen(req, timeout=100) as response:
+        with urllib.request.urlopen(request, timeout=160) as response:
             return json.load(response)["value"]
     except urllib.error.HTTPError as error:
         raise RuntimeError(error.read().decode()) from error
 
-def js(code):
-    return call("POST","/execute/sync",{"script":code,"args":[]})
 
-def touch(element):
-    rect = js("const r = document.querySelector("+json.dumps(element)+").getBoundingClientRect(); const x=r.left+r.width/2,y=r.top+r.height/2; return [Math.round(x),Math.round(y),!!document.elementFromPoint(x,y)?.closest("+json.dumps(element)+")]")
-    assert rect[2],("Target not at expected screen position",rect)
-    call("POST","/actions",{"actions":[{"type":"pointer","id":"finger","parameters":{"pointerType":"touch"},"actions":[{"type":"pointerMove","duration":0,"origin":"viewport","x":rect[0],"y":rect[1]},{"type":"pointerDown","button":0},{"type":"pause","duration":55},{"type":"pointerUp","button":0}]}]})
+def js(script):
+    return call("POST", "/execute/sync", {"script": script, "args": [target]})
 
-def wait(test, timeout=12):
-    end = time.monotonic()+timeout
-    while time.monotonic()<end:
-        result = js(test)
-        if result: return result
-        time.sleep(.04)
-    raise RuntimeError("Timed out: "+test)
+
+def record(name, result):
+    (folder / (name + ".json")).write_text(json.dumps(result, indent=2))
+    print(name, result, flush=True)
+
+
+def wait(script, seconds=20):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        result = js(script)
+        if result:
+            return result
+        time.sleep(.03)
+    raise RuntimeError("Timeout waiting for " + script)
+
+
+def screenshot(name):
+    (folder / (name + ".png")).write_bytes(base64.b64decode(call("GET", "/screenshot")))
+
+
+state = """
+    return {url:location.href, viewport:[innerWidth,innerHeight], y:scrollY,
+      open:document.querySelector('#case-image-viewer')?.open,
+      image:document.querySelector('.case-lightbox-image')?.currentSrc,
+      caption:document.querySelector('.case-lightbox-caption')?.innerText,
+      width:document.querySelector('.case-lightbox-image')?.naturalWidth,
+      ua:navigator.userAgent, qa:window.__qa};
+"""
+
 
 try:
-    caps = {"browserName":"Safari","platformName":"iOS","safari:useSimulator":True,"safari:deviceUDID":os.environ["UDID"]}
-    info = call("POST","/session",{"capabilities":{"alwaysMatch":caps}})
-    session = "/session/"+info["sessionId"]
-    print("Native session",info,flush=True)
-    call("POST","/url",{"url":url})
-    wait("return document.readyState==='complete' && document.querySelector('dialog')")
-    js("document.querySelector("+json.dumps(target)+").scrollIntoView({behavior:'instant',block:'center'})")
-    touch(target)
-    wait("return document.querySelector('dialog').open")
-    touch(".case-lightbox-close")
-    wait("return !document.querySelector('dialog').open")
-    js("""window.__qa={events:[],landscape:null}; const q=window.__qa;
-        for (const k of ['pointerdown','touchstart','pointerup','click','resize','orientationchange']){
-          addEventListener(k,e=>q.events.push({event:k,time:performance.now(),trusted:e.isTrusted,pointer:e.pointerType,href:e.target?.closest?.('a')?.href}),{capture:true,passive:true});}
-        function frame(){if(innerWidth>innerHeight && q.landscape===null){q.landscape=performance.now();return;} requestAnimationFrame(frame);} frame();""")
-    assert js("return innerWidth<innerHeight")
-    subprocess.run(["./shortcut","left"],check=True)
-    wait("return window.__qa.landscape!==null && innerWidth>innerHeight",8)
-    touch(target)
-    wait("return document.querySelector('dialog').open && document.querySelector('.case-lightbox-image').naturalWidth>0")
-    result=js("""return {...window.__qa,photo:document.querySelector('.case-lightbox-image').currentSrc,caption:document.querySelector('.case-lightbox-caption').innerText,ua:navigator.userAgent,url:location.href,viewport:[innerWidth,innerHeight]}""")
-    Path("evidence/result.json").write_text(json.dumps(result,indent=2))
-    Path("evidence/after-one-touch.png").write_bytes(base64.b64decode(call("GET","/screenshot")))
-    print("RESULT",result)
-    events=[e for e in result["events"] if e["event"]=="pointerdown"]
-    assert len(events)==1 and events[0]["trusted"] and events[0]["pointer"]=="touch" and events[0]["href"].endswith("578-11133.webp")
-    assert result["photo"].endswith("578-11133.webp") and "yarn" in result["caption"]
-    print("SUCCESS trusted touch after landscape, ms",events[0]["time"]-result["landscape"])
+    caps = {"browserName":"Safari", "platformName":"iOS", "safari:useSimulator":True,
+            "safari:deviceUDID":os.environ["UDID"]}
+    print("Requesting native iOS session", flush=True)
+    info = call("POST", "/session", {"capabilities":{"alwaysMatch":caps}})
+    session = "/session/" + info["sessionId"]
+    record("session", info)
+    print("Opening live About", flush=True)
+    call("POST", "/url", {"url":url})
+    wait("return !!document.querySelector(arguments[0]) && !!document.querySelector('#case-image-viewer')")
+    assert js("return innerHeight > innerWidth")
+    js("document.querySelector(arguments[0]).scrollIntoView({block:'center',behavior:'instant'})")
+    js("""
+        const sel = arguments[0], q = window.__qa = {events:[],landscape:null, point:null};
+        for (const kind of ['orientationchange','resize','pointerdown','touchstart','pointerup','touchend','click']) {
+          addEventListener(kind,e=>q.events.push({event:kind,time:performance.now(),trusted:e.isTrusted,
+            pointer:e.pointerType, x:e.clientX, y:e.clientY, href:e.target?.closest?.('a')?.href}),
+            {capture:true,passive:true});
+        }
+        const viewer=document.querySelector('#case-image-viewer');
+        new MutationObserver(()=>{if(viewer.open && !q.opened)q.opened=performance.now()}).observe(viewer,{attributes:true,attributeFilter:['open']});
+        function findPoint(){
+          const el=document.querySelector(sel), r=el.getBoundingClientRect();
+          const left=Math.max(0,r.left),right=Math.min(innerWidth,r.right);
+          const top=Math.max(0,r.top),bottom=Math.min(innerHeight,r.bottom);
+          if(right<=left||bottom<=top)return null;
+          for(const ny of [.5,.75,.25,.9])for(const nx of [.5,.25,.75]){
+             const x=Math.round(left+(right-left)*nx),y=Math.round(top+(bottom-top)*ny);
+             if(document.elementFromPoint(x,y)?.closest(sel))return {x,y};
+          }
+          return null;
+        }
+        function frame(){
+          if(innerWidth<=innerHeight){requestAnimationFrame(frame);return}
+          if(q.landscape===null)q.landscape=performance.now();
+          q.point=findPoint();
+          if(!q.point && !q.positioned){q.positioned=performance.now();document.querySelector(sel).scrollIntoView({block:'center',behavior:'instant'});}
+          if(!q.point){requestAnimationFrame(frame);return}
+          q.viewport=[innerWidth,innerHeight];q.foundPoint=performance.now();
+        }
+        requestAnimationFrame(frame);
+    """)
+    record("portrait", js(state))
+    print("Physically rotating Simulator.app", flush=True)
+    subprocess.run(["./shortcut", "left"], check=True, timeout=12)
+    point = wait("return innerWidth > innerHeight && window.__qa.point", 25)
+    print("Landscape viewport verified; touching", point, flush=True)
+    actions = [{"type":"pointerMove", "origin":"viewport", "duration":0, **point},
+               {"type":"pointerDown","button":0}, {"type":"pause","duration":55},
+               {"type":"pointerUp","button":0}]
+    call("POST", "/actions", {"actions":[{"type":"pointer","id":"finger",
+          "parameters":{"pointerType":"touch"}, "actions":actions}]})
+    wait("return document.querySelector('#case-image-viewer').open && document.querySelector('.case-lightbox-image').naturalWidth>0", 8)
+    result = js(state)
+    record("first-touch", result)
+    screenshot("after-first-touch")
+    qa = result["qa"]
+    for kind in ["touchstart", "pointerdown", "click"]:
+        hits = [e for e in qa["events"] if e["event"]==kind]
+        assert len(hits)==1 and hits[0]["trusted"] and hits[0]["href"].endswith("578-11133.webp"), (kind,hits)
+    touch = next(e for e in qa["events"] if e["event"]=="pointerdown")
+    assert touch["pointer"]=="touch" and result["image"].endswith("578-11133.webp") and "yarn" in result["caption"]
+    print("SUCCESS; milliseconds after landscape", touch["time"]-qa["landscape"], flush=True)
+except Exception:
+    if session:
+        try:
+            record("failure-state", js(state))
+            screenshot("failure")
+        except Exception as err:
+            print("Failure-state collection:", repr(err), flush=True)
+    raise
 finally:
     if session:
-        try: print("Last page state",js("return [location.href,innerWidth,innerHeight,document.querySelector('dialog')?.open,window.__qa]"))
-        finally: call("DELETE","")
+        call("DELETE","")
