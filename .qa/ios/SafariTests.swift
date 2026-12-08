@@ -1,6 +1,30 @@
 import XCTest
 
 final class SafariTests: XCTestCase {
+    func testOrientationBridge() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("safari-orientation-bridge")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let request = dir.appendingPathComponent("request")
+        let ack = dir.appendingPathComponent("ack")
+        XCUIDevice.shared.orientation = .portrait
+        safari.open(try XCTUnwrap(URL(string: "https://afonina.uk/about.html#about-making")))
+        try Data().write(to: dir.appendingPathComponent("ready"))
+        let deadline = Date().addingTimeInterval(720)
+        while Date() < deadline {
+            if let command = try? String(contentsOf: request, encoding: .utf8) {
+                try FileManager.default.removeItem(at: request)
+                if command == "stop" { return }
+                let parts = command.split(separator: " ")
+                if parts.first == "tap", parts.count == 3, let x = Double(parts[1]), let y = Double(parts[2]) {
+                    safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
+                } else {
+                    XCUIDevice.shared.orientation = command == "left" ? .landscapeLeft : .portrait
+                }
+                try command.write(to: ack, atomically: true, encoding: .utf8)
+            }
+            Thread.sleep(forTimeInterval: 0.01)
+        }
+    }
     private let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 

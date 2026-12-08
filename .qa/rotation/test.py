@@ -14,7 +14,17 @@ url = "https://afonina.uk/about.html#about-making"
 udid = os.environ["UDID"]
 simuse = os.environ["SIMUSE"]
 rotation_backend = "sim-use"
+touch_backend = "sim-use"
+landscape_image_rotation = None
 events = []
+bridge = None
+def bridge_command(cmd):
+    (bridge/"ack").unlink(missing_ok=True)
+    (bridge/"request").write_text(cmd)
+    for _ in range(1400):
+        if (bridge/"ack").exists(): return
+        time.sleep(.015)
+    raise RuntimeError("orientation bridge timed out "+cmd)
 def note(what, **details):
     item = {"event": what, "utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "monotonic": time.monotonic(), **details}
@@ -26,6 +36,8 @@ def command(line, verbose=True):
     global rotation_backend
     if line.startswith("rotate "):
         direction=line.split()[1]
+        if rotation_backend=="xctest":
+            return bridge_command(direction)
         if rotation_backend=="sim-use":
             begin=time.monotonic()
             log_file=out/("rotation-"+direction+".json")
@@ -102,15 +114,36 @@ def calibrated_orientation():
     return img.shape[1]>img.shape[0]
 def read(file):
     return json.loads(subprocess.check_output([str(temp/"readshot"),str(file)],text=True))
+def native_touch(x,y):
+    native_cmd=[simuse,"ios","tap","-x",str(round(x,2)),"-y",str(round(y,2)),
+                "--coordinate-space","native","--device",udid,"--json"]
+    with (out/"native-touch.json").open("w") as log:
+        return subprocess.run(native_cmd,stdout=log,check=True,timeout=18)
 def touch(photo):
-    # Native iPhone 16 Pro render scale is 3x.
-    return command("tap -x %.2f -y %.2f" % (photo["x"]/3,photo["y"]/3))
+    # CoreSimulator's landscape-left UI point maps to a native framebuffer
+    # coordinate (ui.y, height-ui.x). Bypass Safari's offscreen AX snapshot.
+    x,y=photo["y"]/3,(photo["screenWidth"]-photo["x"])/3
+    begin=time.monotonic()
+    if touch_backend=="xctest":
+        bridge_command("tap %.2f %.2f"%(photo["x"]/3,photo["y"]/3))
+    else:
+        native_touch(x,y)
+    note("Single native touch delivered",x=x,y=y,backend=touch_backend,duration_s=time.monotonic()-begin)
 def open_page():
     subprocess.run(["xcrun","simctl","openurl",udid,url],check=True)
 def wait_photo(label,landscape=False):
+    global landscape_image_rotation
     for i in range(10):
         f=shot(label)
         pos=locate(f)
+        if landscape and cv2.imread(str(f)).shape[0]>cv2.imread(str(f)).shape[1]:
+            raw=cv2.imread(str(f))
+            for rot in [cv2.ROTATE_90_COUNTERCLOCKWISE,cv2.ROTATE_90_CLOCKWISE]:
+                upright=out/(label+"-upright.png")
+                cv2.imwrite(str(upright),cv2.rotate(raw,rot))
+                candidate=locate(upright)
+                if candidate:
+                    pos=candidate;f=upright;landscape_image_rotation=rot;break
         if pos and ((pos["screenWidth"]>pos["screenHeight"])==landscape) and 0<pos["x"]<pos["screenWidth"] and 0<pos["y"]<pos["screenHeight"]:
             note(label,position=pos)
             return f,pos
@@ -132,22 +165,34 @@ def preview_and_close(label, portrait):
     f,p=wait_photo(label+"-closed")
     assert "close" not in " ".join(read(f)["labels"]).lower()
 try:
+    data=Path.home()/"Library/Developer/CoreSimulator/Devices"/udid/"data/Containers/Data/Application"
+    for _ in range(180):
+        ready=next(data.glob("*/tmp/safari-orientation-bridge/ready"),None)
+        if ready:
+            bridge=ready.parent; rotation_backend="xctest"; break
+        time.sleep(.5)
     before, portrait=wait_photo("01-portrait-collage")
-    assert "close" not in " ".join(read(before)["labels"]).lower()
-    preview_and_close("01a-calibration-setup",portrait)
+    assert portrait["width"] < portrait["screenWidth"]*.5
+    # Warm native HID on an empty page margin before either landscape rotation.
+    try:
+        native_touch(12,120)
+    except (subprocess.SubprocessError,OSError) as error:
+        if bridge is None:raise
+        note("Using native XCTest coordinate for the measured tap",reason=str(error))
+        touch_backend="xctest"
     command("rotate left")
     time.sleep(1)
-    if not calibrated_orientation():
+    if rotation_backend!="xctest" and not calibrated_orientation():
         rotation_backend="shortcut"
         command("rotate left")
         time.sleep(.6)
     landscape_file, target=wait_photo("02-landscape-calibration",True)
-    assert "close" not in " ".join(read(landscape_file)["labels"]).lower()
+    assert target["width"] < target["screenWidth"]*.5
     command("rotate right")
     time.sleep(1)
     open_page()
     before, portrait=wait_photo("03-portrait-before-rotation")
-    preview_and_close("03a-measurement-setup",portrait)
+    assert portrait["width"] < portrait["screenWidth"]*.5
     video=subprocess.Popen(["xcrun","simctl","io",udid,"recordVideo","--codec=h264",str(out/"single-tap.mov")],
                            stdout=subprocess.DEVNULL,stderr=open(out/"capture.log","w"))
     time.sleep(1.0)
@@ -165,6 +210,11 @@ try:
          rotation_ack_to_tap_start_s=tap_start-rotate_done, rotation_ack_to_tap_done_s=tap_done-rotate_done)
     for tag in range(6):
         result=shot("04-after-one-tap-"+str(tag))
+        if landscape_image_rotation is not None:
+            raw=cv2.imread(str(result))
+            if raw.shape[0]>raw.shape[1]:
+                normalized=out/("04-upright-open-"+str(tag)+".png")
+                cv2.imwrite(str(normalized),cv2.rotate(raw,landscape_image_rotation)); result=normalized
         labels=read(result)
         text=" ".join(labels["labels"]).lower()
         photo=locate(result)
@@ -181,4 +231,5 @@ finally:
         try:video.wait(timeout=8)
         except subprocess.TimeoutExpired:video.terminate()
     proc.stdin.close()
+    if bridge is not None:(bridge/"request").write_text("stop")
     print("Saved trial receipts to",out,flush=True)

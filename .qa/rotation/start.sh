@@ -49,6 +49,10 @@ PY
 xcrun simctl bootstatus "$UDID" -b
 open -a "$(xcode-select -p | sed 's@/Contents/Developer$@@')/Contents/Developer/Applications/Simulator.app" --args -CurrentDeviceUDID "$UDID" || true
 xcrun simctl openurl "$UDID" 'https://afonina.uk/about.html#about-making'
+xcodebuild test -project "$HERE/../ios/SafariQA.xcodeproj" -scheme SafariQA \
+  -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
+  -derivedDataPath "$RUNNER_TEMP/rotation-xc" -only-testing:SafariTests/SafariTests/testOrientationBridge \
+  >"$OUT/orientation-bridge.log" 2>&1 &
 wait "$tools_pid"
 wait "$vision_pid"
 export SIMUSE="$RUNNER_TEMP/axebin/sim-use"
