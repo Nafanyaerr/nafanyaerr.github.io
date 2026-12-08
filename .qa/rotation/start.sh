@@ -4,23 +4,18 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 export OUT="$RUNNER_TEMP/tap-evidence"
 mkdir -p "$OUT" "$RUNNER_TEMP/axebin"
 (
-  url=https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-homebrew-v2.2.0.tar.gz
+  url=https://github.com/lycorp-jp/sim-use/releases/download/v0.16.1/sim-use-v0.16.1.tar.gz
   cd "$RUNNER_TEMP/axebin"
-  curl -fsSL --retry 3 "$url" -o axe.tar.gz
-  echo '66a8696752fe14266a111a231510ac233ce113ba39585aecf945b1e93ee899c1  axe.tar.gz' | shasum -a 256 -c -
-  tar -xzf axe.tar.gz
-  file="$(find . -type f -name axe -print -quit)"
-  cd "$(dirname "$file")"
-  codesign --force --sign - --timestamp=none Frameworks/FBControlCore.framework
-  codesign --force --sign - --timestamp=none Frameworks/FBSimulatorControl.framework
-  codesign --force --sign - --timestamp=none axe
-  echo "$PWD/axe" > "$RUNNER_TEMP/axepath"
+  curl -fsSL --retry 3 "$url" -o sim-use.tar.gz
+  echo '7669a9329b6f68aee4d2ff03d492c184446123733ae7009e3e246e6aa462022d  sim-use.tar.gz' | shasum -a 256 -c -
+  tar -xzf sim-use.tar.gz
+  codesign --verify ./sim-use
 ) &
 tools_pid=$!
 (
   python3 -m venv "$RUNNER_TEMP/vision-venv"
   "$RUNNER_TEMP/vision-venv/bin/pip" -q install 'opencv-python-headless==4.11.0.86'
-  swiftc "$HERE/../native-render/ReadScreenshot.swift" -o "$RUNNER_TEMP/readshot"
+  swiftc "$HERE/ReadLabels.swift" -o "$RUNNER_TEMP/readshot"
   curl -fsSL --retry 3 https://afonina.uk/assets/about/578-11133.webp -o "$RUNNER_TEMP/yarn.webp"
 ) &
 vision_pid=$!
@@ -44,7 +39,7 @@ open -a "$(xcode-select -p | sed 's@/Contents/Developer$@@')/Contents/Developer/
 xcrun simctl openurl "$UDID" 'https://afonina.uk/about.html#about-making'
 wait "$tools_pid"
 wait "$vision_pid"
-export AXE="$(cat "$RUNNER_TEMP/axepath")"
-"$AXE" --version
+export SIMUSE="$RUNNER_TEMP/axebin/sim-use"
+"$SIMUSE" --version
 cd "$HERE"
 "$RUNNER_TEMP/vision-venv/bin/python" -u test.py

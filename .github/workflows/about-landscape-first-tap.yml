@@ -1,7 +1,7 @@
 name: Native About first tap after iPhone rotation
 on:
   push:
-    branches: [codex/safari-qa-about-rotation-tap-dec08]
+    branches: [codex/safari-qa-about-rotation-hid-dec08]
 permissions:
   contents: read
 jobs:

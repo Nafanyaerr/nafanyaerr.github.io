@@ -12,7 +12,7 @@ out = Path(os.environ["OUT"])
 temp = Path(os.environ["RUNNER_TEMP"])
 url = "https://afonina.uk/about.html#about-making"
 udid = os.environ["UDID"]
-axe = os.environ["AXE"]
+simuse = os.environ["SIMUSE"]
 events = []
 def note(what, **details):
     item = {"event": what, "utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -21,16 +21,20 @@ def note(what, **details):
     (out / "events.json").write_text(json.dumps(events, indent=2))
     print(json.dumps(item), flush=True)
 
-proc = subprocess.Popen([axe, "serve", "--udid", udid], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
 def command(line, verbose=True):
+    import shlex
+    if line.startswith("rotate "):
+        direction=line.split()[1]
+        args=["ios", "rotate", "landscape-left" if direction=="left" else "portrait"]
+    else:
+        args=shlex.split(line)
     start = time.monotonic()
-    proc.stdin.write(line + "\n"); proc.stdin.flush()
-    response = json.loads(proc.stdout.readline())
+    payload=subprocess.check_output([simuse,*args,"--device",udid,"--json"], text=True,timeout=40)
+    response=json.loads(payload)
     if verbose: note("HID receipt", command=line, duration_s=time.monotonic()-start, receipt=response)
     if response.get("didError"): raise RuntimeError(response)
     return response
-ready = json.loads(proc.stdout.readline())
-note("Ready iPhone 16 Pro on iOS 18.6", response=ready)
+note("Ready iPhone 16 Pro on iOS 18.6")
 
 # Use the photo as a reference at three scales: the collage thumbnail shows few
 # of the original high-frequency features, while the lightbox is almost full height.
@@ -85,9 +89,22 @@ def wait_photo(label,landscape=False):
             open_page()
         time.sleep(1)
     raise RuntimeError("Could not locate the portrait on "+label)
+def preview_and_close(label, portrait):
+    touch(portrait)
+    for i in range(6):
+        s=read(shot(label+"-open"))
+        close=next((k for k in s["items"] if k["text"].lower().strip().startswith("close")),None)
+        if close:break
+        time.sleep(.3)
+    assert close and any("yarn" in text.lower() for text in s["labels"]),s
+    touch(close)
+    time.sleep(.4)
+    f,p=wait_photo(label+"-closed")
+    assert "close" not in " ".join(read(f)["labels"]).lower()
 try:
     before, portrait=wait_photo("01-portrait-collage")
     assert "close" not in " ".join(read(before)["labels"]).lower()
+    preview_and_close("01a-calibration-setup",portrait)
     command("rotate left")
     time.sleep(1)
     landscape_file, target=wait_photo("02-landscape-calibration",True)
@@ -96,6 +113,7 @@ try:
     time.sleep(1)
     open_page()
     before, portrait=wait_photo("03-portrait-before-rotation")
+    preview_and_close("03a-measurement-setup",portrait)
     opening=note("Rotate for measured trial")
     start=time.monotonic()
     command("rotate left",verbose=False)
@@ -117,4 +135,4 @@ try:
         time.sleep(.4)
     else: raise AssertionError("Lightbox was not confirmed after one native landscape tap")
 finally:
-    proc.stdin.close()
+    print("Saved trial receipts to",out,flush=True)
