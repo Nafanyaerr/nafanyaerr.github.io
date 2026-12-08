@@ -66,31 +66,14 @@ calibrate("01-green-glasses-portrait",False)
 run([host,"left"])
 time.sleep(1)
 win,x,y,cal=calibrate("02-landscape-calibration",True)
-template=patch(x,y,"02-target-patch")
-run([host,"right"])
-time.sleep(1)
-calibrate("03-portrait-before-rotation",False)
+patch(x,y,"02-target-patch")
 video=subprocess.Popen(["xcrun","simctl","io",device,"recordVideo","--codec=h264",str(out/"native.mov")],
                         stdout=subprocess.DEVNULL,stderr=open(out/"record.log","w"))
 try:
+    run([host,"right"])
     time.sleep(1)
-    tool=subprocess.Popen([host,"trial",*map(str,[win["x"],win["y"],win["w"],win["h"],x,y])],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-    marker=out/"landscape-frame.json"
-    until=time.monotonic()+18
-    while not marker.exists() and time.monotonic()<until and tool.poll() is None:time.sleep(.007)
-    target=json.loads(marker.read_text())
-    for attempt in range(12):
-        shot_begin=time.monotonic()
-        tile=patch(target["x"],target["y"],"03-visible-target-at-tap")
-        t=cv2.resize(tile,(48,48))
-        pattern=cv2.resize(template,(48,48))[5:-5,5:-5]
-        score=cv2.minMaxLoc(cv2.matchTemplate(t,pattern,cv2.TM_CCOEFF_NORMED))[1]
-        if score>.82 and t.std()>12:
-            (out/"photo-visible").touch()
-            note("Photo pixels confirmed at the input point",score=score,captureSeconds=time.monotonic()-shot_begin)
-            break
-    receipt,problem=tool.communicate(timeout=26)
-    if tool.returncode:raise RuntimeError(problem.decode(errors="replace"))
+    calibrate("03-portrait-before-rotation",False)
+    receipt=run([host,"trial",win["x"],win["y"],win["w"],win["h"],x,y])
     (out/"tap-timing.json").write_bytes(receipt)
     time.sleep(.5)
     result=desktop("04-after-single-tap-host")

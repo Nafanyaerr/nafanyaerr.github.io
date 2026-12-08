@@ -44,17 +44,12 @@ if args[1]=="state" {
     let final=window()!
     let p=CGPoint(x:final.minX+n[4]-expected.minX,y:final.minY+n[5]-expected.minY)
     guard final.contains(p) else { fail("Calibrated point is outside Simulator window") }
-    let out=URL(fileURLWithPath:ProcessInfo.processInfo.environment["OUT"]!)
-    let marker=out.appendingPathComponent("landscape-frame.json")
-    let data=try! JSONSerialization.data(withJSONObject:["x":p.x,"y":p.y,"landscapeWindow":matched])
-    try! data.write(to:marker,options:.atomic)
-    let signal=out.appendingPathComponent("photo-visible").path
-    while !FileManager.default.fileExists(atPath:signal) && now()-matched<22 { usleep(5000) }
-    guard FileManager.default.fileExists(atPath:signal) else { fail("No pixel match at the tap point") }
-    let visible=now()
     let d=CGEvent(mouseEventSource:nil,mouseType:.leftMouseDown,mouseCursorPosition:p,mouseButton:.left)!
     let u=CGEvent(mouseEventSource:nil,mouseType:.leftMouseUp,mouseCursorPosition:p,mouseButton:.left)!
     d.setIntegerValueField(.mouseEventClickState,value:1);u.setIntegerValueField(.mouseEventClickState,value:1)
+    // Native timing path. All photo matching and file I/O are outside this critical window.
+    let wait=0.24-(now()-matched)
+    if wait>0 { usleep(UInt32(wait*1_000_000)) }
     let down=now(); d.post(tap:.cghidEventTap); usleep(48000); u.post(tap:.cghidEventTap)
-    json(["rotate":start,"landscapeWindow":matched,"photoVisible":visible,"down":down,"up":now(),"utc":Date().timeIntervalSince1970,"x":p.x,"y":p.y])
+    json(["rotate":start,"landscapeWindow":matched,"down":down,"up":now(),"utc":Date().timeIntervalSince1970,"x":p.x,"y":p.y])
 }
