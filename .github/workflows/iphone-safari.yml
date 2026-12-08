@@ -47,4 +47,8 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/ornament-qa"
           "$RUNNER_TEMP/ornament-qa/bin/pip" -q install selenium==4.38.0
-          "$RUNNER_TEMP/ornament-qa/bin/python" -u .qa/ornaments.py ${{ matrix.browser }}
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            xvfb-run -a "$RUNNER_TEMP/ornament-qa/bin/python" -u .qa/ornaments.py ${{ matrix.browser }}
+          else
+            "$RUNNER_TEMP/ornament-qa/bin/python" -u .qa/ornaments.py ${{ matrix.browser }}
+          fi

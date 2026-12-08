@@ -10,11 +10,9 @@ if name == 'safari':
     browser = webdriver.Safari()
 elif name == 'chrome':
     opts = webdriver.ChromeOptions()
-    opts.add_argument('--headless=new')
     browser = webdriver.Chrome(options=opts)
 else:
     opts = webdriver.FirefoxOptions()
-    opts.add_argument('-headless')
     browser = webdriver.Firefox(options=opts)
 
 try:
@@ -22,17 +20,23 @@ try:
     browser.set_window_size(1440, 960)
     wait = WebDriverWait(browser, 30)
     browser.get('https://afonina.uk/#selected-work')
+    print('Home', browser.title, browser.current_url, browser.execute_script("return [innerWidth,matchMedia('(hover:hover) and (pointer:fine)').matches]"))
     wait.until(lambda b: len(b.find_elements(By.CSS_SELECTOR, '.project-pattern [data-cross]')) > 0)
     cards = browser.find_elements(By.CSS_SELECTOR, '.project')
     assert len(cards) == 6
     for card in cards:
+        print('Checking', card.get_attribute('class'))
         browser.execute_script("arguments[0].scrollIntoView({block:'center'})", card)
         ActionChains(browser).move_to_element(card.find_element(By.CSS_SELECTOR,'.project-visual')).perform()
         wait.until(lambda b: len(card.find_elements(By.CSS_SELECTOR,'.project-pattern [data-cross].is-visible')) > 0)
         intersects = browser.execute_script("""
-          const card=arguments[0], boxes=[...card.querySelectorAll('.project-image img')].map(el=>el.getBoundingClientRect());
+          const card=arguments[0], boxes=[...card.querySelectorAll('.project-image')].map(el=>el.getBoundingClientRect());
+          const m=card.querySelector('.project-pattern svg').getScreenCTM();
           return [...card.querySelectorAll('.project-pattern [data-cross]')].filter(el=>{
-            const a=el.getBoundingClientRect();return boxes.some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>.3 && Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.3);
+            const x=el.x.baseVal.value,y=el.y.baseVal.value;
+            const start=new DOMPoint(x,y).matrixTransform(m);
+            const end=new DOMPoint(x+el.width.baseVal.value,y+el.height.baseVal.value).matrixTransform(m);
+            return boxes.some(b=>Math.min(end.x,b.right)-Math.max(start.x,b.left)>.3 && Math.min(end.y,b.bottom)-Math.max(start.y,b.top)>.3);
           }).length;""", card)
         assert intersects == 0, (card.text, intersects)
     print('All six project hovers protect their own screenshots.')
