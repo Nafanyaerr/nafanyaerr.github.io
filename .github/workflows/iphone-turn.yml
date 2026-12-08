@@ -23,7 +23,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b > evidence/boot.log 2>&1 &
           BOOT=$!
           npm install --prefix "$RUNNER_TEMP/qa" appium@3
-          "$RUNNER_TEMP/qa/node_modules/.bin/appium" driver install xcuitest
+          "$RUNNER_TEMP/qa/node_modules/.bin/appium" driver install xcuitest@12.12.4
           "$RUNNER_TEMP/qa/node_modules/.bin/appium" --address 127.0.0.1 --port 4723 --log evidence/driver.log > /dev/null 2>&1 &
           wait "$BOOT"
           python3 -u probe.py "$UDID"
