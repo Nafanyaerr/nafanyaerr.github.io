@@ -1,0 +1,26 @@
+name: Native iPhone Safari render check
+on:
+  push:
+    branches: [codex/safari-qa-ornaments-dec08]
+    paths:
+      - '.qa/native-render/**'
+      - '.github/workflows/ios-ornaments-render.yml'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: macos-15-intel
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .qa/native-render
+      - name: Read both public pages in iPhone MobileSafari using screenshots
+        run: bash .qa/native-render/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-safari-render
+          path: ${{ runner.temp }}/native-ornaments/*.png
+          retention-days: 1
