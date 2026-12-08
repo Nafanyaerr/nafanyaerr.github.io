@@ -22,10 +22,18 @@ jobs:
           UDID=$(cat device.txt)
           xcrun simctl bootstatus "$UDID" -b > evidence/boot.log 2>&1 &
           BOOT=$!
+          export npm_config_audit=false npm_config_fund=false
           npm install --prefix "$RUNNER_TEMP/qa" appium@3
           "$RUNNER_TEMP/qa/node_modules/.bin/appium" driver install xcuitest@12.12.4
-          "$RUNNER_TEMP/qa/node_modules/.bin/appium" --address 127.0.0.1 --port 4723 --log evidence/driver.log > /dev/null 2>&1 &
+          "$RUNNER_TEMP/qa/node_modules/.bin/appium" --address 127.0.0.1 --port 4723 --log evidence/driver.log > evidence/server.log 2>&1 &
+          SERVER=$!
           wait "$BOOT"
+          for attempt in {1..90}; do
+            if curl -fsS http://127.0.0.1:4723/status >/dev/null; then break; fi
+            if ! kill -0 "$SERVER"; then cat evidence/server.log; exit 1; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4723/status
           python3 -u probe.py "$UDID"
       - uses: actions/upload-artifact@v4
         if: always()
