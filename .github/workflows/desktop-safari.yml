@@ -25,3 +25,28 @@ jobs:
           name: safari-live-webp
           path: evidence/
           retention-days: 3
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Open live portfolio in ${{ matrix.browser }}
+        env:
+          QA_BROWSER: ${{ matrix.browser }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser-venv"
+          "$RUNNER_TEMP/browser-venv/bin/pip" -q install selenium==4.38.0
+          xvfb-run -a "$RUNNER_TEMP/browser-venv/bin/python" -u check.py
+      - name: Save browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.browser }}-live-webp
+          path: evidence/
+          retention-days: 3

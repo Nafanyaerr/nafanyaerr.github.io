@@ -1,5 +1,6 @@
 import json
 import platform
+import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -10,9 +11,10 @@ from selenium.webdriver.support.ui import WebDriverWait
 origin = 'https://afonina.uk'
 out = Path('evidence')
 out.mkdir(exist_ok=True)
-driver = webdriver.Safari()
+name = os.environ.get('QA_BROWSER', 'safari')
+driver = {'safari':webdriver.Safari,'chrome':webdriver.Chrome,'firefox':webdriver.Firefox}[name]()
 report = {
-    'macOS': platform.mac_ver()[0],
+    'system': platform.system() + ' ' + (platform.mac_ver()[0] or platform.release()),
     'browser': driver.capabilities['browserName'],
     'version': driver.capabilities['browserVersion'],
     'checks': [],
@@ -71,4 +73,3 @@ except Exception:
 finally:
     (out / 'results.json').write_text(json.dumps(report,indent=2))
     driver.quit()
-
