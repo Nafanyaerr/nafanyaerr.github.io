@@ -40,9 +40,10 @@ async function until(fn,detail,ms=45000){
  const c=document.querySelector('#about-making'),box=s=>c.querySelector(s).getBoundingClientRect();const d=box('[src$="cyan-dinosaur.svg"]'),y=box('a[href$="578-11133.webp"] img'),f=box('.about-photo--fossil');return {viewport:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth,footGap:d.bottom-f.top,headCells:(d.right-y.right)/(d.width/36),rotation:screen.orientation.type}}).toString()+')()')}
  async function geom(label){const g=await geometry();assert.ok(Math.abs(g.footGap)<.1,JSON.stringify(g));assert.ok(Math.abs(g.headCells-10)<.06,JSON.stringify(g));assert.ok(Math.abs(g.overflow)<=1,JSON.stringify(g));report.checks.push([label,g]);return g}
  const portrait=await geom('Portrait');
- async function openPortrait(label) {
+ async function openPortrait(label, fullSizeAlreadyCached=false) {
   const link='#about-making a[href$="578-11133.webp"]';
-  const thumb=await webp(link+' img');assert.match(thumb.src,/578-11133-\d+w\.webp$/);
+  const thumb=await webp(link+' img');
+  assert.match(thumb.src,fullSizeAlreadyCached ? /578-11133(?:-\d+w)?\.webp$/ : /578-11133-\d+w\.webp$/);
   await tap(link);
   await until(()=>ev('!!document.querySelector("#case-image-viewer[open] .case-lightbox-image")'),'Photo opened by one tap');
   const full=await webp('#case-image-viewer[open] .case-lightbox-image');
@@ -53,6 +54,6 @@ async function until(fn,detail,ms=45000){
  }
  await openPortrait('One tap in portrait');
  execFileSync('adb',['shell','settings','put','system','accelerometer_rotation','0']);execFileSync('adb',['shell','settings','put','system','user_rotation','1']);
- await until(async()=>{const g=await geometry();return g.viewport>portrait.viewport},'Rotate emulator');await delay(400);await geom('Landscape');await openPortrait('One tap in landscape');socket.close();
+ await until(async()=>{const g=await geometry();return g.viewport>portrait.viewport},'Rotate emulator');await delay(400);await geom('Landscape');await openPortrait('One tap in landscape',true);socket.close();
  console.log(JSON.stringify(report,null,2));if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Android Chrome\n\n```json\n'+JSON.stringify(report,null,2)+'\n```\n');
-})().catch(e=>{console.error(report,e);process.exit(1)});
+})().catch(e=>{console.error(JSON.stringify(report,null,2),e);process.exit(1)});
