@@ -1,0 +1,27 @@
+name: Published portfolio WebP in macOS Safari
+on:
+  push:
+    branches: [codex/qa-desktop-safari-webp-dec11]
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-15-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Open live portfolio in system Safari
+        run: |
+          sudo /usr/bin/safaridriver --enable
+          python3 -m venv "$RUNNER_TEMP/safari-venv"
+          "$RUNNER_TEMP/safari-venv/bin/pip" -q install selenium==4.38.0
+          "$RUNNER_TEMP/safari-venv/bin/python" -u check.py
+      - name: Save browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-live-webp
+          path: evidence/
+          retention-days: 3
