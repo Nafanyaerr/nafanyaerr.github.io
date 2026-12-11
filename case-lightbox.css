@@ -1,7 +1,7 @@
 html.case-image-open,html.case-image-open body{overflow:hidden}
 .case-image-link{cursor:zoom-in}
-.case-lightbox{--lightbox-padding:24px;position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px;border:0;border-radius:0;box-sizing:border-box;background:var(--page);color:var(--ink);overflow:hidden}
-.case-lightbox::backdrop{background:var(--page)}
+.case-lightbox{--lightbox-padding:24px;position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px;border:0;border-radius:0;box-sizing:border-box;background:var(--page, #faf9f5);color:var(--ink);overflow:hidden}
+.case-lightbox::backdrop{background:var(--page, #faf9f5)}
 .case-lightbox[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px}
 .case-lightbox[open]:has(.case-lightbox-caption[hidden]){grid-template-rows:auto minmax(0,1fr)}
 .case-lightbox-toolbar{display:flex;justify-content:flex-end}
