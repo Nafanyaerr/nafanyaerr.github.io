@@ -12,12 +12,12 @@ import {fitPreviewStitches, previewGrid} from './history-preview-stitches.mjs';
   const ROW_GAP = 8;
   const NS = 'http://www.w3.org/2000/svg';
   const PROJECTS = {
-    callgrid: { src:'assets/history-previews/callgrid.png', repeat:[11,11] },
-    academy: { src:'assets/home-refresh/academy-cover.png', repeat:[9,14] },
-    reports: { src:'assets/project-reports.png', repeat:[8,6] },
-    crm: { src:'assets/history-previews/crm.png', repeat:[12,12] },
-    mobile: { src:'assets/project-mobile.png', repeat:[12,21] },
-    city: { src:'assets/project-city.png', underlay:'assets/project-reports.png', repeat:[18,18] }
+    callgrid: { src:'assets/home-frame501/callgrid-cover-1536w.webp', repeat:[11,11] },
+    academy: { src:'assets/home-refresh/academy-cover-1536w.webp', repeat:[9,14] },
+    reports: { src:'assets/project-reports-1536w.webp', repeat:[8,6] },
+    crm: { src:'assets/home-frame501/crm-cover-1536w.webp', repeat:[12,12] },
+    mobile: { src:'assets/project-mobile.webp', repeat:[12,21] },
+    city: { src:'assets/project-city-1536w.webp', underlay:'assets/project-reports-1536w.webp', repeat:[18,18] }
   };
 
   function initialize() {
