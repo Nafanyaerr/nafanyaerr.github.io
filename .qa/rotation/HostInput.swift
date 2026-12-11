@@ -29,6 +29,16 @@ if args[1]=="state" {
     json(["x":bounds.minX,"y":bounds.minY,"w":bounds.width,"h":bounds.height,"displayWidth":display.width,"displayHeight":display.height,"eventAccess":CGPreflightPostEventAccess(),"captureAccess":CGPreflightScreenCaptureAccess()])
 } else {
     guard CGPreflightPostEventAccess() else { fail("The native macOS session does not grant event posting") }
+    if args[1]=="tap",args.count==4,let x=Double(args[2]),let y=Double(args[3]) {
+        let point=CGPoint(x:x,y:y)
+        guard bounds.contains(point) else { fail("Tap outside visible Simulator window") }
+        let down=CGEvent(mouseEventSource:nil,mouseType:.leftMouseDown,mouseCursorPosition:point,mouseButton:.left)!
+        let up=CGEvent(mouseEventSource:nil,mouseType:.leftMouseUp,mouseCursorPosition:point,mouseButton:.left)!
+        down.setIntegerValueField(.mouseEventClickState,value:1);up.setIntegerValueField(.mouseEventClickState,value:1)
+        let start=now(); down.post(tap:.cghidEventTap); usleep(58000); up.post(tap:.cghidEventTap)
+        json(["kind":"one native tap","x":x,"y":y,"down":start,"up":now(),"utc":Date().timeIntervalSince1970])
+        exit(0)
+    }
     if args[1]=="left" || args[1]=="right" { rotate(args[1]=="left"); exit(0) }
     let n=args.dropFirst(2).compactMap(Double.init)
     guard n.count==6 else { fail("Expected calibrated window and photo position") }

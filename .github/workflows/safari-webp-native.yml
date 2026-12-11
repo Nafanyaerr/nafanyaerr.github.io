@@ -1,0 +1,30 @@
+name: Live WebP single tap in iPhone and iPad Safari
+on:
+  push:
+    branches: [codex/safari-webp-portrait-tap-dec11]
+permissions:
+  contents: read
+jobs:
+  safari:
+    name: Single native tap in Safari on ${{ matrix.device }}
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    runs-on: macos-15-intel
+    timeout-minutes: 42
+    env:
+      DEVICE_FAMILY: ${{ matrix.device }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .qa
+      - name: Start native Safari and verify each lightbox after one tap
+        run: bash .qa/webp-tap/start.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safari-webp-${{ matrix.device }}
+          path: ${{ runner.temp }}/tap-evidence
+          retention-days: 7
