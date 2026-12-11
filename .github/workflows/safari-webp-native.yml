@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iPhone, iPad]
+        device: ${{ fromJSON(contains(github.event.head_commit.message, '[iPhone]') && '["iPhone"]' || contains(github.event.head_commit.message, '[iPad]') && '["iPad"]' || '["iPhone","iPad"]') }}
     runs-on: macos-15-intel
     timeout-minutes: 42
     env:

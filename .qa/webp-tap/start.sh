@@ -37,7 +37,7 @@ PY
 xcrun simctl boot "$UDID" || true
 open -a "$DEVELOPER_DIR/Applications/Simulator.app" --args -CurrentDeviceUDID "$UDID"
 xcrun simctl bootstatus "$UDID" -b
-xcrun simctl openurl "$UDID" 'https://afonina.uk/about.html#about-making'
+xcrun simctl launch "$UDID" com.apple.mobilesafari || true
 wait "$compile"
 wait "$prep"
 cd "$HERE"

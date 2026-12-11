@@ -69,6 +69,20 @@ def state():
     if not info["eventAccess"] or not info["captureAccess"]:raise RuntimeError("WindowServer input/capture unavailable")
     return info
 
+def open_page(url):
+    # SpringBoard sometimes times out handing the first URL to MobileSafari
+    # after an otherwise complete cold boot. Reopen before collecting pixels.
+    last=None
+    for _ in range(3):
+        try:
+            cmd(["xcrun","simctl","openurl",device,url],timeout=90)
+            return
+        except (RuntimeError,subprocess.TimeoutExpired) as error:
+            last=error
+            print("Waiting for MobileSafari:",error,flush=True)
+            time.sleep(2)
+    raise RuntimeError("Could not open published URL in MobileSafari: "+str(last))
+
 def desktop(label):
     path=out/(label+".png")
     cmd(["screencapture","-x","-m","-t","png",path])
@@ -109,9 +123,8 @@ def calibrate(name,pic,url):
     raise RuntimeError("Could not confirm "+name+" in the displayed Safari window")
 
 def test(name,url,caption):
-    if name!="about":
-        cmd(["xcrun","simctl","openurl",device,url])
-        time.sleep(2)
+    open_page(url)
+    time.sleep(2)
     pic=PhotoMatcher(temp/(name+".webp"))
     x,y=calibrate(name,pic,url)
     native_before=out/(name+"-ios-before.png")
