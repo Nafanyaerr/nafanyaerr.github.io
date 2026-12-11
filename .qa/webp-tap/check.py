@@ -139,9 +139,19 @@ def test(name,url,caption):
         p=pic.find(image)
         labels=json.loads(cmd([temp/"readshot",file]))["labels"]
         text=" ".join(labels).lower()
-        log(name+" result",source=file.name,photo=p,text=text)
+        opaque=True
+        background=None
+        if name=="about" and os.environ.get("CHECK_BACKDROP")=="1" and p:
+            h,w=image.shape[:2]
+            # The two margins are inside the open dialog and outside the
+            # image, Safari chrome, Close control, caption and home indicator.
+            side=np.abs(np.arange(w)-p["center"][0])>p["width"]/2+7
+            sample=image[int(.17*h):int(.88*h),side].astype(np.int16)
+            background=float(np.mean(np.max(np.abs(sample-[245,249,250]),axis=2)<=4)) if sample.size else 0
+            opaque=background>=.995
+        log(name+" result",source=file.name,photo=p,text=text,solidMarginFraction=background)
         close=any(label.strip().lower()=="close" for label in labels)
-        if p and close and (not caption or all(word in text for word in caption)):
+        if p and close and opaque and (not caption or all(word in text for word in caption)):
             log("PASS "+name,caption=caption,features=p["features"])
             return
         time.sleep(1)
@@ -153,6 +163,7 @@ for name,url,caption in [
     ("about","https://afonina.uk/about.html#about-making",("green glasses","yarn")),
     ("cover","https://afonina.uk/tech-training.html",None),
 ]:
+    if os.environ.get("CHECK_BACKDROP")=="1" and name!="about":continue
     try:
         test(name,url,caption)
     except Exception as err:
