@@ -1,0 +1,28 @@
+name: Published WebP in iPhone and iPad Safari
+on:
+  push:
+    branches: [codex/qa-webp-ios-ipad-dec11]
+permissions:
+  contents: read
+jobs:
+  safari:
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start Mobile Safari on the Apple simulator
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: bash run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-safari-${{ matrix.device }}
+          path: evidence
+          retention-days: 5
